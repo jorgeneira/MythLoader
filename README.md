@@ -1,30 +1,52 @@
-# MythLoader
+# MythLoader for Age of Mythology: Retold
 
-**Preload custom models and animations before starting Age of Mythology: Retold.** Choose installed mods once, save a profile and launch it from a desktop shortcut.
+**Does Age of Mythology: Retold crash on startup with mods enabled?** MythLoader is an experimental Xbox PC launcher for players who see an **Assertion Error** in `TMModelSystem.cpp` at **line 373** or `Failed to load TMModel` in `MythLog.txt`. It preloads custom models and animations and keeps the files open while the game starts.
 
 Windows x64 · Xbox PC · English / Español · [MIT license](LICENSE) · [Change history](CHANGELOG.md)
 
 [Download MythLoader Lite v0.1.0-beta.1](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip) · [SHA-256](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip.sha256) · [Release notes](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.1)
 
-![The profile editor with three active example mods and one inactive mod](docs/screenshots/profiles.png)
+[Check the error](#assertion-error-in-tmmodelsystemcpp-line-373) · [Get started](#get-started) · [Test results](#startup-test-results) · [FAQ](#faq) · [Command line](#profile-storage-and-commands) · [Build and test](#build-and-test)
 
-[View the editor in Spanish](docs/screenshots/profiles-es.png) · [Quick setup](release/START-HERE.md) · [FAQ](#faq) · [Command line](#profile-storage-and-commands) · [Build and test](#build-and-test)
+## Assertion Error in TMModelSystem.cpp (line 373)
 
-## What to expect
+![Age of Mythology: Retold startup dialog showing Assertion Error in TMModelSystem.cpp at line 373 before the main menu](docs/screenshots/retold-assertion-error-tmmodelsystem-373.jpg)
 
-MythLoader reads the model and animation files listed in each selected mod’s additive manifest. It keeps those files open while Windows starts Retold. It leaves the game files, manifests, subscriptions, priorities, activation and cloud settings untouched.
+Retold displayed this message before the main menu during a launch without preloading.
 
-This is an **experimental preview**. Three subscribed mods appeared together in the editor during a local Xbox PC test. The effect on startup reliability is still unknown. Steam and other PCs have yet to be verified. This project is independent of the game’s developers.
+> An application error has occurred.
+>
+> One or more TMM Model System files failed to load. A Mod is likely the cause of the issue. Please check mythlog.txt to view which files failed to load.
+
+**Before restarting the game**, copy `%USERPROFILE%\Games\Age of Mythology Retold\temp\Logs\MythLog.txt` to a private folder. The next launch can replace it. Search for `Failed to load TMModel`. Here’s the matching entry from the same launch.
+
+~~~text
+PreGame  26664:  Failed to load TMModel: shared\units\myth\aevor\aevor_body
+~~~
+
+The model path varies by mod. The log can name the model even when it omits the assertion itself.
+
+**How can I get past line 373?** If the path belongs to an enabled local or subscribed mod with an [additive model manifest](#supported-input-and-limits), [select the mod in MythLoader](#get-started), set the hold to **90 seconds** and choose **Start Retold**. In our [Xbox PC comparison](#startup-test-results), the game reached the menu only when the files stayed open through launch.
+
+MythLoader leaves game files, mods, subscriptions, load order and cloud settings untouched. If the mod is missing files or contains invalid assets, preloading cannot repair them.
+
+**Seeing line 428 instead?** `Failed to load TMAnimation` points to an animation. MythLoader can preload animations, but the [startup tests](#startup-test-results) only reproduced the model error at line 373. Other startup crashes may have unrelated causes.
 
 ## Get started
 
 **Lite is the only download for this beta.** Install the [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) from Microsoft if you don't already have it. Choose **.NET Desktop Runtime → Windows → Installers → x64**. You can also [run Lite without installing .NET system-wide](#can-i-run-lite-without-installing-net-system-wide).
 
-1. Enable your mods in Retold and close the game. Download the Lite ZIP above. In PowerShell, run `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` in the download folder. Check that the hash matches the linked SHA-256 file, then extract the entire ZIP to a folder you intend to keep.
+1. Close Retold. Leave the affected mods enabled. Download the Lite ZIP above. In PowerShell, run `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` in the download folder. Check that the hash matches the linked SHA-256 file, then extract the entire ZIP to a folder you intend to keep.
 2. Open `MythLoader.exe`. Choose **English** or **Español** in the header. The initial choice follows the Windows UI language, with English as the fallback. MythLoader remembers your choice on this PC.
 3. Verify the suggested player folder. If necessary, click **Choose folder** and select the player's `mods` directory containing `myth-mod-status.json`.
 4. Select the active model mods. Click **Test preload** to read and release the files with Retold closed. Review any errors before proceeding.
-5. Name the profile, start with **90 seconds** and click **Save profile**. Choose **Create desktop shortcut** or launch the selection immediately with **Start Retold**.
+5. Name the profile, set the hold to **90 seconds** and click **Save profile**. Click **Start Retold** in MythLoader and let the countdown finish. For future launches, use **Create desktop shortcut**.
+
+**Test preload** closes the files as soon as it finishes reading. Use **Start Retold** or the saved profile shortcut to keep them open through startup. Opening the game separately skips that step.
+
+![The MythLoader profile editor with three active example mods and one inactive mod](docs/screenshots/profiles.png)
+
+[View the editor in Spanish](docs/screenshots/profiles-es.png) · [Quick setup](release/START-HERE.md)
 
 ## Follow the launch
 
@@ -34,9 +56,27 @@ The progress window first shows the amount read and the number of completed file
 
 **Cancel** stops preparation. If the launch request has already been sent, Retold may still open. **Release files** ends the hold early and leaves Retold alone. The shortcut exits when the hold ends. The editor stays available after a manual launch.
 
-The screenshots show the actual desktop interface with synthetic mods, an example path and a simulated launch.
+The editor and progress screenshots use example mods and a simulated launch. The assertion screenshot comes from an actual game launch.
+
+## Startup test results
+
+On one Windows x64 PC running **Age of Mythology: Retold 100.19.18883.0 via Xbox PC**, we compared nine launches with the same MythLoader build, three subscribed mods, matching mod checksums and unchanged load order. We varied the order of the [three launch modes](#startup-diagnostics).
+
+| Launch mode | Reached the main menu | Stopped at line 373 |
+| --- | ---: | ---: |
+| `baseline` — Start without preloading | 0 of 3 | 3 of 3 |
+| `release` — Read 42 files and close them before launch | 0 of 3 | 3 of 3 |
+| `held` — Read the same 42 files and hold them open for 90 seconds | 3 of 3 | 0 of 3 |
+
+All six failures named the same model in `MythLog.txt`. A separate check with the extracted Lite beta also reached the menu with a 90-second hold. In an earlier editor test, all three custom models appeared together.
+
+These were repeat launches in one Windows session. The results do not establish the cause or predict a success rate on other PCs. First launches after a reboot and Steam have not been verified. MythLoader is an independent project unaffiliated with the game’s developers.
 
 ## FAQ
+
+### What if Retold still crashes after preloading?
+
+Save the new `MythLog.txt` before launching again. Compare the first failed model or animation path with the original failure. Check that the affected mod is active in Retold, selected in the correct MythLoader profile and passes **Test preload**. If the same file keeps failing, share the game build, mod version, relevant error line and hold time with the mod author. Keep full logs and account information private.
 
 ### Can I run Lite without installing .NET system-wide?
 
