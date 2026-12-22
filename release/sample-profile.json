@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "1b3349c9-e39c-40a4-baf6-b3dbad8a7e21",
+  "name": "Example collection",
+  "target": "xbox-pc",
+  "holdSeconds": 90,
+  "mods": [
+    "local/Example Unit",
+    "subscribed/123456_sample creature"
+  ]
+}

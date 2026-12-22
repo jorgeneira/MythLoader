@@ -24,6 +24,17 @@ public sealed class ProfileTests : IDisposable
     }
 
     private string ProfileFile => Path.Combine(directory, "profiles", $"{profile.Id:D}.json");
+
+    [Fact]
+    public void BundledExampleIsSyntheticAndLoadsWithoutMachineSettings()
+    {
+        var id = Guid.Parse("1b3349c9-e39c-40a4-baf6-b3dbad8a7e21");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "sample-profile.json"),
+            Path.Combine(directory, "profiles", $"{id:D}.json"));
+        var sample = store.Load(id);
+        Assert.Equal(["local/Example Unit", "subscribed/123456_sample creature"], sample.Mods);
+        Assert.Throws<FileNotFoundException>(() => store.GetLocation(id));
+    }
     private Task<int> Run(string verb, StringWriter output) =>
         Program.RunAsync([verb, profile.Id.ToString("D")], output, output, default, launcher, store);
 

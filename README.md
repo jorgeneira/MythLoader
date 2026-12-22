@@ -26,7 +26,34 @@ $id = 'REPLACE-WITH-PRINTED-PROFILE-GUID'
 & $loader launch-profile $id
 ~~~
 
-`test-profile` reads and releases the current files without launching. `launch-profile` uses the same saved selection and duration as the desktop shortcut, printing warnings to the console without an interactive prompt. All launches recheck activation and rediscover the selected manifests and files. Updated files are read from disk. Missing files, duplicate selections and conflicting paths stop preparation.
+`test-profile` reads and releases the current files without launching. `launch-profile` uses the same saved selection and duration as the desktop shortcut, printing warnings to the console without an interactive prompt. All launches recheck activation. Assisted launches rediscover the selected manifests and files. Missing files, duplicate selections and conflicting paths stop preparation.
+
+## Startup diagnostics
+
+Use a saved profile with the game closed. Choose one mode per attempt. A diagnostic can reproduce a startup assertion. Keep the same installed versions, enabled mods, priority order and Xbox PC entry throughout a comparison.
+
+~~~powershell
+& $loader profiles
+$id = 'REPLACE-WITH-PRINTED-PROFILE-GUID'
+$mode = 'baseline' # baseline, release or held
+& $loader diagnose $id $mode
+~~~
+
+| Mode | Files read by MythLoader before activation | When files close |
+| --- | --- | --- |
+| `baseline` | Activation metadata and previous log only | No mod payloads opened |
+| `release` | All selected manifest entries | Before the Windows request |
+| `held` | Same as release | After the request and the profile hold |
+
+Even a zero-second held launch keeps files open through activation. For an unassisted comparison, avoid previewing or testing the payloads beforehand. Record whether Windows was restarted between attempts. Uptime and estimated boot time help identify restarts. File cache state remains unknown. Separate cold starts, repeated starts and inconclusive results.
+
+The command prints a JSON summary to standard output. It checks the current player's Windows user log at `%USERPROFILE%\Games\Age of Mythology Retold\temp\Logs\MythLog.txt` after the hold, polling until two minutes from the start of the attempt if needed. Only a fresh opening timestamp is accepted. Menu milliseconds use the game's clock.
+
+- `menu_observed` (exit 0) requires the menu marker, a game version and matching installed and logged CRCs for every selection. Verify the menu visually and check the models in the editor separately.
+- `failed` (exit 1) indicates a logged model, animation or assertion failure. Record any dialog separately, including TMModelSystem.cpp line 373 (model) or 428 (animation). A dialog can appear without a logged assertion.
+- `inconclusive` (exit 3) covers insufficient evidence, including a stale or missing log, a log over 8 MiB or a menu with unverifiable selected CRCs.
+
+Preserve any needed logs privately before the next attempt. Do not ignore assertions to count a menu arrival. Close the game fully before changing mode. The command never retries or closes the game.
 
 ## Launch with installed mods on Xbox PC
 
@@ -76,7 +103,7 @@ $loader = '.\artifacts\win-x64\MythLoader.exe'
 - `dry-run` reads the additive XML and lists file sizes and paths in declaration order. It never reads payloads.
 - `preload-only` reads every planned file through EOF using one 128 KiB buffer, rewinds each stream and keeps it open with read, write and delete sharing. The ready message includes the file count, bytes read and requested hold time.
 - The hold defaults to 90 seconds. Use a whole number from 0 through 180. Zero still performs an assisted read and immediately releases the files. Press Ctrl+C to cancel.
-- All commands use exit code 0 for success, 1 for a failed check or operation, 2 for invalid usage and 130 for cancellation.
+- Commands use exit code 0 for success, 1 for a failed check or operation, 2 for invalid usage and 130 for cancellation. Diagnostics also use 3 for inconclusive evidence.
 
 ## Supported input and limits
 
@@ -100,3 +127,9 @@ $dotnet = if (Test-Path .\.tools\dotnet\dotnet.exe) { '.\.tools\dotnet\dotnet.ex
 The last command creates a local executable with the runtime included. It does not upload anything.
 
 For integration, call `Preloader.DryRun` for a preview and `Preloader.PreloadAsync` for offline reads. For installed mods, pass a platform-specific `IGameLauncher` to `GameLaunch` and call `StartAsync`. The adapter should return when the launch request is accepted. The preloader retains streams through that request and the subsequent hold interval.
+
+## Local Windows package
+
+Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes a self-contained executable in isolation, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help`. A runtime change requires reviewing the license inventory and updating the script.
+
+The unsigned preview and its checksum are written to `artifacts/MythLoader-win-x64.zip` and `artifacts/MythLoader-win-x64.zip.sha256`. See the [setup guide](release/START-HERE.md), [synthetic profile](release/sample-profile.json) and [license review](release/LICENSE-REVIEW.md). Keep the preview private pending a project license decision and distribution review.

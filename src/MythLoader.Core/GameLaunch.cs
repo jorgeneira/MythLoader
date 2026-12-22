@@ -6,6 +6,8 @@ public interface IGameLauncher
     Task LaunchAsync(CancellationToken token);
 }
 
+public enum LaunchMode { Baseline, Release, Held }
+
 public sealed class GameLaunch(IGameLauncher launcher)
 {
     internal Preloader Loader { get; init; } = new();
@@ -18,11 +20,34 @@ public sealed class GameLaunch(IGameLauncher launcher)
 
     public Task<PreloadResult> StartAsync(string modsFolder, IReadOnlyList<string> identifiers,
         int holdSeconds = Preloader.DefaultHoldSeconds, Action<PreloadResult>? onAccepted = null,
+        CancellationToken token = default) =>
+        RunAsync(modsFolder, identifiers, LaunchMode.Held, holdSeconds, onAccepted, token);
+
+    public async Task<PreloadResult> RunAsync(string modsFolder, IReadOnlyList<string> identifiers,
+        LaunchMode mode, int holdSeconds, Action<PreloadResult>? onAccepted = null,
         CancellationToken token = default)
     {
         var selection = new ModSelection(modsFolder, identifiers);
         var folders = RequireActive();
-        return Loader.RunAsync(folders, holdSeconds, async result =>
+        switch (mode)
+        {
+            case LaunchMode.Baseline:
+                // Only activation metadata was checked. Never open manifests or assets here.
+                var baseline = new PreloadResult(0, 0, 0);
+                await Activate(baseline).ConfigureAwait(false);
+                return baseline;
+            case LaunchMode.Release:
+                // Await disposal before issuing the request, unlike a zero-second held run.
+                var released = await Loader.RunAsync(folders, 0, _ => Task.CompletedTask, token).ConfigureAwait(false);
+                await Activate(released).ConfigureAwait(false);
+                return released;
+            case LaunchMode.Held:
+                return await Loader.RunAsync(folders, holdSeconds, Activate, token).ConfigureAwait(false);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        async Task Activate(PreloadResult result)
         {
             // Activation or the game process may have changed during a long preload.
             if (!RequireActive().SequenceEqual(folders, StringComparer.Ordinal))
@@ -41,7 +66,7 @@ public sealed class GameLaunch(IGameLauncher launcher)
             }
 
             onAccepted?.Invoke(result);
-        }, token);
+        }
 
         string[] RequireActive()
         {

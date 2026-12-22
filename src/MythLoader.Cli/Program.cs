@@ -14,6 +14,7 @@ internal static class Program
           MythLoader profiles
           MythLoader test-profile <id>
           MythLoader launch-profile <id>
+          MythLoader diagnose <id> <baseline|release|held>
           MythLoader dry-run <mod-folder>
           MythLoader preload-only <mod-folder> [--hold-seconds 0-180]
           MythLoader list-mods <mods-directory>
@@ -67,6 +68,12 @@ internal static class Program
                 foreach (var key in store.ListIds())
                     output.WriteLine($"{key:D}\t{store.Load(key).Name}");
                 return 0;
+            }
+            if (args is ["diagnose", var keyId, "baseline" or "release" or "held"] &&
+                Guid.TryParseExact(keyId, "D", out var diagnosticId))
+            {
+                return await Diagnostics.RunAsync(store ?? ProfileStore.Default, diagnosticId,
+                    Enum.Parse<LaunchMode>(args[2], ignoreCase: true), launcher ?? new XboxPcLauncher(), output, token);
             }
             if (args is ["test-profile" or "launch-profile", var valueId] && Guid.TryParseExact(valueId, "D", out var id))
             {

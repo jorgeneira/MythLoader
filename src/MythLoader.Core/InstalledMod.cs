@@ -4,7 +4,8 @@ namespace MythLoader.Core;
 
 public enum Activation { Unknown, Inactive, Active }
 
-public sealed record InstalledMod(Activation State, string Message, string? Folder = null, int? Priority = null)
+public sealed record InstalledMod(Activation State, string Message, string? Folder = null, int? Priority = null,
+    uint? InstallCrc = null)
 {
     private const string StatusFile = "myth-mod-status.json";
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
@@ -55,6 +56,7 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
 
             bool? active = null;
             int? priority = null;
+            uint? crc = null;
             foreach (var row in rows.EnumerateArray())
             {
                 token.ThrowIfCancellationRequested();
@@ -65,6 +67,9 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
                 if (active.HasValue)
                     return new(Activation.Unknown, $"Multiple records for {identifier} in {StatusFile}.");
                 active = enabled;
+                if (fields.TryGetValue("InstallCRC", out var checksum) && checksum.ValueKind == JsonValueKind.Number &&
+                    checksum.TryGetUInt32(out uint installedCrc))
+                    crc = installedCrc;
                 if (fields.TryGetValue("Priority", out var rank) && rank.ValueKind == JsonValueKind.Number &&
                     rank.TryGetInt32(out int value))
                     priority = value;
@@ -72,7 +77,7 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
 
             return active switch
             {
-                true => new(Activation.Active, $"{identifier} is enabled.", folder, priority),
+                true => new(Activation.Active, $"{identifier} is enabled.", folder, priority, crc),
                 false => new(Activation.Inactive, $"{identifier} is disabled in {StatusFile}.", folder, priority),
                 null => new(Activation.Unknown, $"No matching record for {identifier} in {StatusFile}. Check the profile and folder name.")
             };

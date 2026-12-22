@@ -1,0 +1,2 @@
+# Preserve the upstream notice files byte for byte.
+release/notices/*.txt -text -whitespace
