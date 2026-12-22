@@ -1,1 +1,8 @@
 /agent_notes/
+
+/.tools/
+/artifacts/
+bin/
+obj/
+TestResults/
+.vs/
