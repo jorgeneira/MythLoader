@@ -21,4 +21,4 @@ The first Windows x64 preview targets the Xbox PC edition of Age of Mythology: R
 ### Known limits
 
 - Startup reliability after a reboot, other machines and Steam remain unverified.
-- The current build is unsigned. Project licensing and distribution review remain open.
+- MythLoader is available under the MIT license. The unsigned preview includes third-party components under separate terms. See LICENSE-REVIEW.md in the ZIP.

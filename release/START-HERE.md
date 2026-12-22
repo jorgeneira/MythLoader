@@ -2,7 +2,7 @@
 
 This local preview uses the Xbox PC entry for Age of Mythology: Retold. The game must already be installed. Steam and other machines have not been verified.
 
-1. Extract the whole ZIP into a stable folder. No separate .NET SDK, modding toolkit or installer is needed.
+1. Extract the whole ZIP into a stable folder. The standard package includes .NET. For the smaller **-lite** package install the [Windows x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) first. Neither package requires the SDK or modding toolkit.
 2. Enable the intended mods in Retold, then close the game. Open `MythLoader.exe` and choose **English** or **Español** in the header. The choice is saved locally.
 3. Check the suggested player folder. If needed, use **Choose folder** or **Elegir carpeta** to select the player's `mods` directory containing `myth-mod-status.json`.
 4. Select the active model mods you want to preload. Review the counts. **Test preload** (**Probar precarga**) reads and releases the declared files without opening Retold.

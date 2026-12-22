@@ -2,7 +2,7 @@
 
 **Preload custom models and animations before starting Age of Mythology: Retold.** Choose installed mods once, save a profile and launch it from a desktop shortcut.
 
-Windows x64 · Xbox PC · English / Español · [Change history](CHANGELOG.md)
+Windows x64 · Xbox PC · English / Español · [MIT license](LICENSE) · [Change history](CHANGELOG.md)
 
 ![The profile editor with three active example mods and one inactive mod](docs/screenshots/profiles.png)
 
@@ -16,7 +16,7 @@ This is an **experimental preview**. Three subscribed mods appeared together in 
 
 ## Get started
 
-1. Enable your mods in Retold and close the game. Extract the entire Windows x64 ZIP to a folder you intend to keep. The package includes the .NET runtime. To work from source, see [Build and test](#build-and-test).
+1. Enable your mods in Retold and close the game. Extract the entire Windows x64 ZIP to a folder you intend to keep. The standard package includes the .NET runtime. The smaller **-lite** ZIP requires the [Windows x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). To work from source, see [Build and test](#build-and-test).
 2. Open `MythLoader.exe`. Choose **English** or **Español** in the header. The initial choice follows the Windows UI language, with English as the fallback. MythLoader remembers your choice on this PC.
 3. Verify the suggested player folder. If necessary, click **Choose folder** and select the player's `mods` directory containing `myth-mod-status.json`.
 4. Select the active model mods. Click **Test preload** to read and release the files with Retold closed. Review any errors before proceeding.
@@ -174,6 +174,13 @@ For integration, call `Preloader.DryRun` for a preview and `Preloader.PreloadAsy
 
 ## Local Windows package
 
-Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes a self-contained executable in isolation, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
+Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes self-contained and framework-dependent executables in separate directories, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
 
-The unsigned preview and its checksum are written to `artifacts/MythLoader-win-x64.zip` and `artifacts/MythLoader-win-x64.zip.sha256`. See the [setup guide](release/START-HERE.md), [synthetic profile](release/sample-profile.json) and [license review](release/LICENSE-REVIEW.md). Keep the preview private pending a project license decision and distribution review.
+Both unsigned builds have a matching `.sha256` file under `artifacts`. Compare the value from `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` with the expected checksum for the same filename before extracting.
+
+| Package | Requirement |
+| --- | --- |
+| `MythLoader-win-x64-lite.zip` | Windows x64 with .NET Desktop Runtime 10 installed separately |
+| `MythLoader-win-x64.zip` | Windows x64, bundled runtime, pending distribution review |
+
+The [MIT license](LICENSE) applies to MythLoader. See the [setup guide](release/START-HERE.md), [sample profile](release/sample-profile.json) and [third-party inventory](release/LICENSE-REVIEW.md).

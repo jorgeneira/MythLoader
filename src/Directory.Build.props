@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
     <Version>0.1.0-beta.1</Version>
+    <Authors>Jorge Neira</Authors>
+    <Copyright>Copyright (c) 2026 Jorge Neira</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
