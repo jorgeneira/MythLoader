@@ -10,7 +10,7 @@ Windows x64 · Xbox PC · English / Español · [MIT license](LICENSE) · [Chang
 
 ## Assertion Error in TMModelSystem.cpp (line 373)
 
-![Age of Mythology: Retold startup dialog showing Assertion Error in TMModelSystem.cpp at line 373 before the main menu](docs/screenshots/retold-assertion-error-tmmodelsystem-373.jpg)
+![Age of Mythology: Retold startup dialog showing Assertion Error in TMModelSystem.cpp at line 373 before the main menu](docs/screenshots/retold-assertion-error-tmmodelsystem-373.png)
 
 Retold displayed this message before the main menu during a launch without preloading.
 
@@ -21,7 +21,7 @@ Retold displayed this message before the main menu during a launch without prelo
 **Before restarting the game**, copy `%USERPROFILE%\Games\Age of Mythology Retold\temp\Logs\MythLog.txt` to a private folder. The next launch can replace it. Search for `Failed to load TMModel`. Here’s the matching entry from the same launch.
 
 ~~~text
-PreGame  26664:  Failed to load TMModel: shared\units\myth\aevor\aevor_body
+PreGame  26659:  Failed to load TMModel: shared\units\myth\aevor\aevor_body
 ~~~
 
 The model path varies by mod. The log can name the model even when it omits the assertion itself.
