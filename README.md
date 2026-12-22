@@ -4,6 +4,8 @@
 
 Windows x64 · Xbox PC · English / Español · [MIT license](LICENSE) · [Change history](CHANGELOG.md)
 
+[Download MythLoader Lite v0.1.0-beta.1](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip) · [SHA-256](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip.sha256) · [Release notes](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.1)
+
 ![The profile editor with three active example mods and one inactive mod](docs/screenshots/profiles.png)
 
 [View the editor in Spanish](docs/screenshots/profiles-es.png) · [Quick setup](release/START-HERE.md) · [FAQ](#faq) · [Command line](#profile-storage-and-commands) · [Build and test](#build-and-test)
@@ -16,7 +18,9 @@ This is an **experimental preview**. Three subscribed mods appeared together in 
 
 ## Get started
 
-1. Enable your mods in Retold and close the game. Extract the entire Windows x64 ZIP to a folder you intend to keep. The standard package includes the .NET runtime. The smaller **-lite** ZIP requires the [Windows x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). To work from source, see [Build and test](#build-and-test).
+**Lite is the only download for this beta.** Install the [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) from Microsoft if you don't already have it. Choose **.NET Desktop Runtime → Windows → Installers → x64**. You can also [run Lite without installing .NET system-wide](#can-i-run-lite-without-installing-net-system-wide).
+
+1. Enable your mods in Retold and close the game. Download the Lite ZIP above. In PowerShell, run `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` in the download folder. Check that the hash matches the linked SHA-256 file, then extract the entire ZIP to a folder you intend to keep.
 2. Open `MythLoader.exe`. Choose **English** or **Español** in the header. The initial choice follows the Windows UI language, with English as the fallback. MythLoader remembers your choice on this PC.
 3. Verify the suggested player folder. If necessary, click **Choose folder** and select the player's `mods` directory containing `myth-mod-status.json`.
 4. Select the active model mods. Click **Test preload** to read and release the files with Retold closed. Review any errors before proceeding.
@@ -33,6 +37,19 @@ The progress window first shows the amount read and the number of completed file
 The screenshots show the actual desktop interface with synthetic mods, an example path and a simulated launch.
 
 ## FAQ
+
+### Can I run Lite without installing .NET system-wide?
+
+Yes. Download both Windows x64 ZIPs from [Microsoft's .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Under **Binaries**, choose **x64** for **.NET Runtime** and **.NET Desktop Runtime** at the same 10.0.x version. Extract both into a single `dotnet` folder beside `MythLoader.exe`. You should see `dotnet\dotnet.exe` and both runtimes under `dotnet\shared`.
+
+Open a new PowerShell window in the Lite folder and run these commands each time you start the editor.
+
+~~~powershell
+$env:DOTNET_ROOT_X64 = (Resolve-Path .\dotnet).Path
+.\MythLoader.exe
+~~~
+
+This setting applies to that PowerShell session and its child processes. Desktop shortcuts opened from Explorer won't inherit it. For one-click shortcuts, use the Desktop Runtime installer above. When using the ZIPs, update both runtimes manually.
 
 ### Can I test my selection without starting the game?
 
@@ -176,11 +193,11 @@ For integration, call `Preloader.DryRun` for a preview and `Preloader.PreloadAsy
 
 Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes self-contained and framework-dependent executables in separate directories, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
 
-Both unsigned builds have a matching `.sha256` file under `artifacts`. Compare the value from `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` with the expected checksum for the same filename before extracting.
+The script produces two unsigned builds and their matching `.sha256` files under `artifacts`.
 
-| Package | Requirement |
-| --- | --- |
-| `MythLoader-win-x64-lite.zip` | Windows x64 with .NET Desktop Runtime 10 installed separately |
-| `MythLoader-win-x64.zip` | Windows x64, bundled runtime, pending distribution review |
+| Package | Windows x64 runtime | Availability |
+| --- | --- | --- |
+| `MythLoader-win-x64-lite.zip` | .NET 10 Desktop Runtime from Microsoft | Public beta and local builds |
+| `MythLoader-win-x64.zip` (Portable) | Included | Local builds only, pending redistribution review |
 
 The [MIT license](LICENSE) applies to MythLoader. See the [setup guide](release/START-HERE.md), [sample profile](release/sample-profile.json) and [third-party inventory](release/LICENSE-REVIEW.md).
