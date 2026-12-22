@@ -23,6 +23,8 @@ public sealed record PreloadProfile(int Version, Guid Id, string Name, string Ta
 
 public sealed class ProfileStore(string directory)
 {
+    public string SettingsDirectory => directory;
+
     public static ProfileStore Default { get; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MythLoader"));
 

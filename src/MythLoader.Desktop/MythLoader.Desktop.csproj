@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\MythLoader.Core\MythLoader.Core.csproj" />
     <Using Include="System.IO" />
+    <Resource Include="MythLoader.ico" />
+    <Resource Include="MythLoader.png" />
     <InternalsVisibleTo Include="MythLoader.Tests" />
   </ItemGroup>
 </Project>

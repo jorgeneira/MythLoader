@@ -33,7 +33,8 @@ try {
     # Refuse new dependencies until their license files have been reviewed.
     $deps = Get-Content -Raw -LiteralPath 'src/MythLoader.Cli/bin/Release/net10.0-windows/win-x64/MythLoader.deps.json' |
         ConvertFrom-Json -AsHashtable
-    $expected = @('MythLoader/1.0.0', 'MythLoader.Core/1.0.0', 'MythLoader.Desktop/1.0.0',
+    $appVersion = ([xml](Get-Content -Raw -LiteralPath 'src/Directory.Build.props')).Project.PropertyGroup.Version
+    $expected = @("MythLoader/$appVersion", "MythLoader.Core/$appVersion", "MythLoader.Desktop/$appVersion",
         "runtimepack.$runtime/$version", "runtimepack.$desktop/$version")
     if (Compare-Object $expected @($deps.libraries.Keys)) { throw 'Unexpected runtime graph. Review licenses.' }
     $assets = Get-Content -Raw -LiteralPath 'src/MythLoader.Cli/obj/project.assets.json' | ConvertFrom-Json -AsHashtable
@@ -51,6 +52,7 @@ try {
     $members = [ordered]@{
         'MythLoader.exe' = Join-Path $publish 'MythLoader.exe'
         'START-HERE.md' = 'release/START-HERE.md'
+        'CHANGELOG.md' = 'CHANGELOG.md'
         'sample-profile.json' = 'release/sample-profile.json'
         'LICENSE-REVIEW.md' = 'release/LICENSE-REVIEW.md'
         'notices/DotNet-Library-License.txt' = Join-Path (Split-Path -Parent $dotnet) 'LICENSE.txt'
@@ -90,6 +92,8 @@ try {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $check)
     $help = & (Join-Path $check 'MythLoader.exe') --help
     if ($LASTEXITCODE -ne 0 -or !($help -match 'diagnose')) { throw 'Extracted executable failed its smoke test.' }
+    $reported = & (Join-Path $check 'MythLoader.exe') --version
+    if ($LASTEXITCODE -ne 0 -or $reported -ne $appVersion) { throw 'Unexpected application version.' }
 
     $destination = Join-Path $artifacts 'MythLoader-win-x64.zip'
     Copy-Item -LiteralPath $zip -Destination $destination -Force

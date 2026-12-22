@@ -5,8 +5,9 @@ namespace MythLoader.Desktop;
 
 internal static class DesktopShortcut
 {
-    public static string Create(PreloadProfile profile, string folder, string executable)
+    public static string Create(PreloadProfile profile, string folder, string executable, UiText? language = null)
     {
+        var text = language ?? new UiText(false);
         if (!File.Exists(executable) || Path.GetFileName(executable).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
             throw new IOException("Open the published MythLoader.exe to create shortcuts.");
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
@@ -25,7 +26,8 @@ internal static class DesktopShortcut
                 link.TargetPath = executable;
                 link.Arguments = $"--profile {profile.Id:D}";
                 link.WorkingDirectory = Path.GetDirectoryName(executable);
-                link.Description = $"Start Retold with the {profile.Name} preload profile";
+                link.IconLocation = $"{executable},0";
+                link.Description = text.StartLink(profile.Name);
                 link.Save();
             }
             finally { Marshal.ReleaseComObject(link); }

@@ -1,6 +1,9 @@
+using System.Diagnostics;
+
 namespace MythLoader.Core;
 
 public sealed record PreloadResult(int FileCount, long BytesRead, int HoldSeconds);
+public readonly record struct PreloadProgress(int CompletedFiles, int TotalFiles, long BytesRead, long TotalBytes);
 
 public sealed class Preloader
 {
@@ -33,7 +36,7 @@ public sealed class Preloader
         }, token);
 
     internal async Task<PreloadResult> RunAsync(IReadOnlyList<string> folders, int holdSeconds,
-        Func<PreloadResult, Task> onReady, CancellationToken token)
+        Func<PreloadResult, Task> onReady, CancellationToken token, Action<PreloadProgress>? progress = null)
     {
         if (holdSeconds is < 0 or > MaxHoldSeconds)
             throw new ArgumentOutOfRangeException(nameof(holdSeconds));
@@ -48,17 +51,31 @@ public sealed class Preloader
                 try
                 {
                     var files = ModCache.Discover(folders, preparation.Token);
+                    long planned = files.Sum(file => file.Length);
+                    int completed = 0;
+                    var timer = Stopwatch.StartNew();
                     var buffer = new byte[128 * 1024];
                     long total = 0;
+                    progress?.Invoke(new(0, files.Count, 0, planned));
+                    void Report(long current)
+                    {
+                        if (timer.ElapsedMilliseconds < 80)
+                            return;
+                        progress?.Invoke(new(completed, files.Count, total + current, planned));
+                        timer.Restart();
+                    }
                     foreach (var file in files)
                     {
                         preparation.Token.ThrowIfCancellationRequested();
                         var stream = open(file);
                         held.Add(stream);
-                        await ReadAndRewindAsync(file, stream, buffer, preparation.Token).ConfigureAwait(false);
+                        await ReadAndRewindAsync(file, stream, buffer, preparation.Token,
+                            progress == null ? null : Report).ConfigureAwait(false);
                         total += file.Length;
+                        completed++;
                     }
                     preparation.Token.ThrowIfCancellationRequested();
+                    progress?.Invoke(new(completed, files.Count, total, planned));
                     result = new(files.Count, total, holdSeconds);
                 }
                 catch (OperationCanceledException ex) when (!token.IsCancellationRequested && preparation.IsCancellationRequested)
@@ -79,7 +96,8 @@ public sealed class Preloader
         }
     }
 
-    private static async Task ReadAndRewindAsync(CacheFile file, Stream stream, byte[] buffer, CancellationToken token)
+    private static async Task ReadAndRewindAsync(CacheFile file, Stream stream, byte[] buffer, CancellationToken token,
+        Action<long>? report)
     {
         long bytes = 0;
         while (true)
@@ -91,6 +109,7 @@ public sealed class Preloader
             bytes += count;
             if (bytes > file.Length)
                 throw new IOException($"File grew while preloading: {file.RelativePath}");
+            report?.Invoke(bytes);
         }
         if (bytes != file.Length || stream.Length != file.Length)
             throw new IOException($"File size changed while preloading: {file.RelativePath}");

@@ -41,8 +41,8 @@ public sealed class ModSelection
     public IReadOnlyList<CacheFile> Preview(CancellationToken token = default) =>
         ModCache.Discover(Resolve(token), token);
 
-    public Task<PreloadResult> TestAsync(CancellationToken token = default) =>
-        new Preloader().RunAsync(Resolve(token), 0, _ => Task.CompletedTask, token);
+    public Task<PreloadResult> TestAsync(CancellationToken token = default, Action<PreloadProgress>? progress = null) =>
+        new Preloader().RunAsync(Resolve(token), 0, _ => Task.CompletedTask, token, progress);
 
     public IEnumerable<string> OtherActiveModels(CancellationToken token = default)
     {

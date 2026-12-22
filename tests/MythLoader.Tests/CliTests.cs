@@ -8,6 +8,14 @@ public class CliTests
     private readonly StringWriter error = new();
 
     [Fact]
+    public async Task ReportsTheDesktopVersion()
+    {
+        Assert.Equal(0, await Program.RunAsync(["--version"], output, error, default));
+        Assert.Equal(Desktop.DesktopApp.Version, output.ToString().Trim());
+        Assert.Empty(error.ToString());
+    }
+
+    [Fact]
     public async Task ListsPlannedFilesInOrderWithoutOpeningThem()
     {
         using var mod = new SyntheticMod();

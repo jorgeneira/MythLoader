@@ -10,6 +10,7 @@ internal static class Program
     private const string Usage = """
         MythLoader | Retold model preload
           MythLoader                                    Open the profile editor
+          MythLoader --version                          Show the application version
           MythLoader --profile <id>                     Start a saved profile
           MythLoader profiles
           MythLoader test-profile <id>
@@ -57,6 +58,11 @@ internal static class Program
     {
         try
         {
+            if (args is ["--version"])
+            {
+                output.WriteLine(DesktopApp.Version);
+                return 0;
+            }
             if (args is ["--help"] or ["-h"])
             {
                 output.WriteLine(Usage);

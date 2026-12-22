@@ -20,12 +20,12 @@ public sealed class GameLaunch(IGameLauncher launcher)
 
     public Task<PreloadResult> StartAsync(string modsFolder, IReadOnlyList<string> identifiers,
         int holdSeconds = Preloader.DefaultHoldSeconds, Action<PreloadResult>? onAccepted = null,
-        CancellationToken token = default) =>
-        RunAsync(modsFolder, identifiers, LaunchMode.Held, holdSeconds, onAccepted, token);
+        CancellationToken token = default, Action<PreloadProgress>? progress = null) =>
+        RunAsync(modsFolder, identifiers, LaunchMode.Held, holdSeconds, onAccepted, token, progress);
 
     public async Task<PreloadResult> RunAsync(string modsFolder, IReadOnlyList<string> identifiers,
         LaunchMode mode, int holdSeconds, Action<PreloadResult>? onAccepted = null,
-        CancellationToken token = default)
+        CancellationToken token = default, Action<PreloadProgress>? progress = null)
     {
         var selection = new ModSelection(modsFolder, identifiers);
         var folders = RequireActive();
@@ -38,11 +38,11 @@ public sealed class GameLaunch(IGameLauncher launcher)
                 return baseline;
             case LaunchMode.Release:
                 // Await disposal before issuing the request, unlike a zero-second held run.
-                var released = await Loader.RunAsync(folders, 0, _ => Task.CompletedTask, token).ConfigureAwait(false);
+                var released = await Loader.RunAsync(folders, 0, _ => Task.CompletedTask, token, progress).ConfigureAwait(false);
                 await Activate(released).ConfigureAwait(false);
                 return released;
             case LaunchMode.Held:
-                return await Loader.RunAsync(folders, holdSeconds, Activate, token).ConfigureAwait(false);
+                return await Loader.RunAsync(folders, holdSeconds, Activate, token, progress).ConfigureAwait(false);
             default:
                 throw new ArgumentOutOfRangeException(nameof(mode));
         }

@@ -1,20 +1,64 @@
 # MythLoader
 
-MythLoader preloads the models and animations declared by selected Age of Mythology: Retold mods. A single Windows executable provides a WPF profile editor, desktop shortcut launcher and command line. It supports installed local and subscribed copies and the Xbox PC launch entry. The effect of preloading on startup reliability remains unverified.
+**Preload custom models and animations before starting Age of Mythology: Retold.** Choose installed mods once, save a profile and launch it from a desktop shortcut.
 
-MythLoader never changes activation, priorities, subscriptions, manifests, game files or cloud choices. Selecting a mod controls which files are read. Retold still loads all mods enabled in the game.
+Windows x64 · Xbox PC · English / Español · [Change history](CHANGELOG.md)
 
-## Desktop profiles
+![The profile editor with three active example mods and one inactive mod](docs/screenshots/profiles.png)
 
-1. Keep `MythLoader.exe` in a stable location and open it without arguments. The editor uses Spanish labels. If exactly one Retold player directory with a mod status file is found under your Windows Games folder, the editor suggests it. Check the displayed folder or use **Elegir carpeta** to choose the intended player's `mods` directory.
-2. Use **+ Nuevo** for a new profile. Review the active model mods, initially selected in priority order, and their file counts and sizes. Unchecking a mod excludes it from preloading only. The editor warns about omitted active model mods.
-3. Use **Probar precarga** to recheck the selection, read all declared models and animations, then release them immediately without starting Retold.
-4. Enter a unique profile name and hold duration (0–180 seconds). Click **Guardar perfil**, then **Crear acceso en el escritorio**. **Iniciar Retold** launches the current selection directly.
-5. Open the named shortcut to launch. If additional active model mods are present, review the prompt before proceeding. After Windows accepts the request the shortcut window hides while MythLoader holds the files, then exits. Complete Xbox sign-in as needed.
+[View the editor in Spanish](docs/screenshots/profiles-es.png) · [Quick setup](release/START-HERE.md) · [FAQ](#faq) · [Command line](#profile-storage-and-commands) · [Build and test](#build-and-test)
 
-Select a saved profile in **Perfiles guardados** to edit it. Saving a change keeps the same ID, so existing shortcuts use the updated selection. A name change does not rename existing links. Create a new profile for a different player folder. An unavailable selected mod blocks startup. Restore it in Retold or explicitly remove it from the selection and save again. If you move the executable, recreate the shortcuts. Existing links are never overwritten.
+## What to expect
 
-### Profile storage and commands
+MythLoader reads the model and animation files listed in each selected mod’s additive manifest. It keeps those files open while Windows starts Retold. It leaves the game files, manifests, subscriptions, priorities, activation and cloud settings untouched.
+
+This is an **experimental preview**. Three subscribed mods appeared together in the editor during a local Xbox PC test. The effect on startup reliability is still unknown. Steam and other PCs have yet to be verified. This project is independent of the game’s developers.
+
+## Get started
+
+1. Enable your mods in Retold and close the game. Extract the entire Windows x64 ZIP to a folder you intend to keep. The package includes the .NET runtime. To work from source, see [Build and test](#build-and-test).
+2. Open `MythLoader.exe`. Choose **English** or **Español** in the header. The initial choice follows the Windows UI language, with English as the fallback. MythLoader remembers your choice on this PC.
+3. Verify the suggested player folder. If necessary, click **Choose folder** and select the player's `mods` directory containing `myth-mod-status.json`.
+4. Select the active model mods. Click **Test preload** to read and release the files with Retold closed. Review any errors before proceeding.
+5. Name the profile, start with **90 seconds** and click **Save profile**. Choose **Create desktop shortcut** or launch the selection immediately with **Start Retold**.
+
+## Follow the launch
+
+The progress window first shows the amount read and the number of completed files. Once Windows accepts the launch request, the countdown shows how long the files will stay open. Complete Xbox sign-in if prompted.
+
+![The progress window during a simulated launch with 42 files held open](docs/screenshots/progress.png)
+
+**Cancel** stops preparation. If the launch request has already been sent, Retold may still open. **Release files** ends the hold early and leaves Retold alone. The shortcut exits when the hold ends. The editor stays available after a manual launch.
+
+The screenshots show the actual desktop interface with synthetic mods, an example path and a simulated launch.
+
+## FAQ
+
+### Can I test my selection without starting the game?
+
+Yes. **Test preload** reads the files and closes them immediately. A successful test confirms that MythLoader could read the files. It cannot establish whether Retold will load them correctly.
+
+### Why does Retold load a mod I unchecked?
+
+The selection only controls preloading. Retold loads all enabled mods. Change activation in Retold’s mod manager. Include active model mods in your profile to avoid leaving their files out of the preload.
+
+### Why is a mod missing or marked for review?
+
+Check the player folder and click **Refresh**. MythLoader lists installed local and subscribed mods with model manifests. It expects an additive `modelManifest_mods.xml`. Hover over the entry for technical details. Restore missing files through the mod’s normal installation process or remove the stale selection and save the profile again.
+
+### Will my shortcuts pick up profile changes?
+
+Yes. Pick a saved profile, edit and save it. The existing shortcut keeps its original label and follows the same profile ID. Use **+ New** for a separate profile. Recreate shortcuts after moving the executable. Existing links are never overwritten.
+
+### Does the countdown mean the game reached the menu?
+
+No. It measures the hold after Windows accepts the request. If startup fails, keep the current game log private before another attempt. Preloading cannot repair a broken asset. See [startup diagnostics](#startup-diagnostics) for the optional comparison modes.
+
+### Where are my settings and version?
+
+The header and `MythLoader.exe --version` show the application version. Profiles, machine paths and `language.txt` live under `%LOCALAPPDATA%\MythLoader`. The command line and technical diagnostics use English.
+
+## Profile storage and commands
 
 Version 1 JSON profiles in `%LOCALAPPDATA%\MythLoader\profiles` contain an ID, name, fixed `xbox-pc` target, hold time and ordered, source-qualified identifiers. Machine-specific folders are stored separately in `%LOCALAPPDATA%\MythLoader\locations` under the same ID. A shortcut passes only `--profile <id>`. Profiles cannot specify executables, command lines or launch scripts.
 
@@ -130,6 +174,6 @@ For integration, call `Preloader.DryRun` for a preview and `Preloader.PreloadAsy
 
 ## Local Windows package
 
-Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes a self-contained executable in isolation, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help`. A runtime change requires reviewing the license inventory and updating the script.
+Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes a self-contained executable in isolation, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
 
 The unsigned preview and its checksum are written to `artifacts/MythLoader-win-x64.zip` and `artifacts/MythLoader-win-x64.zip.sha256`. See the [setup guide](release/START-HERE.md), [synthetic profile](release/sample-profile.json) and [license review](release/LICENSE-REVIEW.md). Keep the preview private pending a project license decision and distribution review.

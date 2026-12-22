@@ -11,6 +11,8 @@ namespace MythLoader.Desktop;
 public partial class MainWindow : Window
 {
     private readonly ProfileStore store;
+    private UiText text;
+    internal ProgressWindow? Progress { get; private set; }
     private readonly IGameLauncher launcher;
     private readonly Guid? startup;
     private PreloadProfile? current;
@@ -26,13 +28,45 @@ public partial class MainWindow : Window
         this.store = store;
         this.launcher = launcher;
         this.startup = startup;
+        text = UiText.Load(store);
         InitializeComponent();
+        DataContext = text;
+        LanguagePicker.SelectedValue = text.Code;
         Loaded += Initialize;
         Closing += OnClosing;
     }
 
+    private void LanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (updating || LanguagePicker.SelectedValue is not string code || code == text.Code)
+            return;
+        bool defaultName = current == null && !dirty && ProfileName.Text == text.MyMods;
+        text = new UiText(code == "es");
+        DataContext = text;
+        if (defaultName)
+        {
+            updating = true;
+            ProfileName.Text = text.MyMods;
+            updating = false;
+        }
+        if (root.Length == 0)
+            Folder.Text = text.Folder;
+        if (rows.Count == 0)
+            Empty.Text = root.Length == 0 ? text.Choose : text.Empty;
+        foreach (var row in rows)
+            row.Text = text;
+        ModsList.Items.Refresh();
+        UpdateSummary();
+        try { text.SavePreference(store); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Notice(text.PreferenceError, true);
+        }
+    }
+
     private async void Initialize(object sender, RoutedEventArgs e)
     {
+        Loaded -= Initialize;
         try
         {
             var invalid = PopulateProfiles();
@@ -50,7 +84,7 @@ public partial class MainWindow : Window
                 await LoadProfile(null);
             }
             if (startup == null && invalid > 0)
-                Notice($"Se omitieron {invalid} perfiles ilegibles. Revisa los archivos de perfil.", true);
+                Notice(text.Skipped(invalid), true);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -89,7 +123,7 @@ public partial class MainWindow : Window
     {
         updating = true;
         current = profile;
-        ProfileName.Text = profile?.Name ?? (Profiles.Items.Count == 0 ? "Mis mods" : "");
+        ProfileName.Text = profile?.Name ?? (Profiles.Items.Count == 0 ? text.MyMods : "");
         Hold.Text = (profile?.HoldSeconds ?? Preloader.DefaultHoldSeconds).ToString(CultureInfo.InvariantCulture);
         Profiles.SelectedItem = Profiles.Items.Cast<PreloadProfile>().FirstOrDefault(p => p.Id == profile?.Id);
         Profiles.IsEnabled = Profiles.Items.Count > 0;
@@ -105,27 +139,27 @@ public partial class MainWindow : Window
 
     private async Task Scan(string[]? selection)
     {
-        Folder.Text = root.Length == 0 ? "Selecciona la carpeta mods de Retold" :
+        Folder.Text = root.Length == 0 ? text.Folder :
             Path.GetRelativePath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), root);
         Folder.ToolTip = root;
         rows = [];
         ModsList.ItemsSource = null;
-        Empty.Text = "Elige la carpeta mods del jugador para comenzar.";
+        Empty.Text = text.Choose;
         UpdateSummary();
         if (root.Length == 0)
             return;
-        var token = BeginOperation("Revisando instalaciones y manifiestos…");
+        var token = BeginOperation(text.Scanning);
         try
         {
             rows = await Task.Run(() => Discover(root, selection, token), token);
             ModsList.ItemsSource = rows;
-            Empty.Text = rows.Count > 0 ? "" : "No se encontraron mods con manifiestos de modelos.";
+            Empty.Text = rows.Count > 0 ? "" : text.Empty;
             UpdateSummary();
         }
         finally { FinishOperation(); }
     }
 
-    private static List<ModRow> Discover(string directory, string[]? selection, CancellationToken token)
+    private List<ModRow> Discover(string directory, string[]? selection, CancellationToken token)
     {
         var result = new List<ModRow>();
         var ordered = selection?.Select(id => id.Replace('\\', '/')).ToArray() ?? [];
@@ -139,15 +173,15 @@ public partial class MainWindow : Window
             try
             {
                 var files = Preloader.DryRun(folder, token);
-                result.Add(new ModRow(id, mod, files.Count, files.Sum(f => f.Length), null));
+                result.Add(new ModRow(text, id, mod, files.Count, files.Sum(f => f.Length), null));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Xml.XmlException)
             {
-                result.Add(new ModRow(id, mod, 0, 0, ex.Message));
+                result.Add(new ModRow(text, id, mod, 0, 0, ex.Message));
             }
         }
         foreach (var missing in selected.Except(result.Select(m => m.Id), StringComparer.OrdinalIgnoreCase))
-            result.Add(new ModRow(missing, new InstalledMod(Activation.Unknown, "No instalado"), 0, 0, "Falta la carpeta guardada."));
+            result.Add(new ModRow(text, missing, new InstalledMod(Activation.Unknown, ""), 0, 0, ""));
         foreach (var row in result)
             row.Selected = selection == null ? row.Available : selected.Contains(row.Id);
         int Position(ModRow row)
@@ -179,18 +213,18 @@ public partial class MainWindow : Window
         Save.IsEnabled = canSave;
         Shortcut.IsEnabled = canSave && current != null && !dirty;
         if (stale != null)
-            Notice($"Revisa {stale.Title}. {stale.Detail}", true);
+            Notice($"{text.Review} {stale.Title}. {stale.Detail}", true);
         else if (!ReadHold(out _))
-            Notice("Indica de 0 a 180 segundos.", true);
+            Notice(text.BadHold, true);
         else if (chosen.Count == 0)
-            Notice("Selecciona al menos un mod activo para la precarga.");
+            Notice(text.Select);
         else
         {
             var omitted = rows.Where(m => !m.Selected && m.Mod.State == Activation.Active).Select(m => m.Title).ToArray();
             if (omitted.Length > 0)
-                Notice("Activos fuera de la precarga — " + string.Join(", ", omitted), true);
+                Notice(text.Omitted + " — " + string.Join(", ", omitted), true);
             else
-                Notice("Puedes probar la lectura sin abrir el juego.");
+                Notice(text.Ready);
         }
     }
 
@@ -200,6 +234,7 @@ public partial class MainWindow : Window
     private void Notice(string message, bool warning = false)
     {
         Status.Text = message;
+        Status.ToolTip = message;
         Status.Foreground = warning ? Brushes.SaddleBrown : (Brush)FindResource("Muted");
     }
 
@@ -210,16 +245,18 @@ public partial class MainWindow : Window
         {
             rows = [];
             ModsList.ItemsSource = null;
-            Folder.Text = "Selecciona la carpeta mods de Retold";
+            Folder.Text = text.Folder;
         }
         UpdateSummary();
-        Notice(ex is OperationCanceledException ? "Operación cancelada." : ex.Message, true);
+        Notice(text.Describe(ex), true);
+        if (ex is not OperationCanceledException)
+            Status.ToolTip = ex.Message;
     }
 
     private CancellationToken BeginOperation(string text)
     {
         operation = new CancellationTokenSource();
-        Editor.IsEnabled = false;
+        Editor.IsEnabled = LanguagePicker.IsEnabled = false;
         Play.Visibility = Test.Visibility = Visibility.Collapsed;
         Cancel.Visibility = Visibility.Visible;
         Notice(text);
@@ -230,7 +267,7 @@ public partial class MainWindow : Window
     {
         operation?.Dispose();
         operation = null;
-        Editor.IsEnabled = true;
+        Editor.IsEnabled = LanguagePicker.IsEnabled = true;
         Play.Visibility = Test.Visibility = Visibility.Visible;
         Cancel.Visibility = Visibility.Collapsed;
         if (closeAfterCancel)
@@ -240,41 +277,78 @@ public partial class MainWindow : Window
     private async Task RunPreload(bool launch, bool fromShortcut = false)
     {
         if (!ReadHold(out int hold))
-            throw new InvalidDataException("Indica de 0 a 180 segundos.");
+            throw new InvalidDataException(text.BadHold);
         var ids = fromShortcut ? current!.Mods : Selection();
         var selection = new ModSelection(root, ids);
-        var token = BeginOperation("Comprobando la selección…");
+        var token = BeginOperation(text.Checking);
+        bool hidden = false, completed = false;
         try
         {
             if (launch)
             {
                 var omitted = await Task.Run(() => selection.OtherActiveModels(token).ToArray(), token);
-                if (omitted.Length != 0 && MessageBox.Show(this,
-                    "Retold también cargará estos mods activos sin precarga:\n\n" + string.Join("\n", omitted) +
-                    "\n\n¿Iniciar de todos modos?", "MythLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                    MessageBoxResult.No) != MessageBoxResult.Yes)
+                token.ThrowIfCancellationRequested();
+                if (omitted.Length != 0 && MessageBox.Show(this, text.ConfirmLaunch(omitted), "MythLoader",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 {
-                    Notice("Inicio cancelado. Puedes ajustar la selección.");
+                    Notice(text.StopLaunch);
                     return;
                 }
-                Notice("Precargando modelos para Retold…");
-                await Task.Run(() => new GameLaunch(launcher).StartAsync(root, ids, hold, result =>
-                    Dispatcher.Invoke(() =>
-                    {
-                        Notice($"Inicio solicitado. Manteniendo {result.FileCount} archivos abiertos durante {hold} s.");
-                        if (fromShortcut)
-                            Hide();
-                    }), token), token);
-                Notice("Archivos liberados. La solicitud de inicio fue aceptada por Windows.");
+            }
+
+            var progress = new ProgressWindow(text, ProfileName.Text.Trim(), launch, operation!.Cancel)
+            {
+                Opacity = Opacity,
+                ShowActivated = ShowActivated,
+                ShowInTaskbar = ShowInTaskbar
+            };
+            Progress = progress;
+            Cancel.Visibility = Visibility.Collapsed;
+            if (fromShortcut)
+            {
+                Hide();
+                hidden = true;
             }
             else
             {
-                var result = await Task.Run(() => selection.TestAsync(token), token);
-                Notice($"Prueba completada. Se leyeron y liberaron {result.FileCount} archivos ({FormatSize(result.BytesRead)}).");
+                progress.Owner = this;
+                progress.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                IsEnabled = false;
             }
+            progress.Show();
+            void Report(PreloadProgress value) => Dispatcher.Invoke(() => progress.Reading(value));
+            if (launch)
+            {
+                await Task.Run(() => new GameLaunch(launcher).StartAsync(root, ids, hold,
+                    result => Dispatcher.Invoke(() => progress.Accepted(result)), token, Report), token);
+                Notice(text.Accepted);
+            }
+            else
+            {
+                var result = await Task.Run(() => selection.TestAsync(token, Report), token);
+                Notice(text.Tested(result.FileCount, FormatSize(result.BytesRead)));
+            }
+            completed = true;
         }
-        finally { FinishOperation(); }
-        if (fromShortcut && !closeAfterCancel)
+        catch (OperationCanceledException) when (Progress?.Stage == PreloadStage.Holding)
+        {
+            Notice(text.Accepted);
+            completed = true;
+        }
+        catch (OperationCanceledException) when (Progress?.Stage == PreloadStage.Requesting)
+        {
+            Notice(text.CancelPending, true);
+        }
+        finally
+        {
+            IsEnabled = true;
+            Progress?.Finish();
+            Progress = null;
+            if (hidden && !completed && !closeAfterCancel)
+                Show();
+            FinishOperation();
+        }
+        if (fromShortcut && completed && !closeAfterCancel)
             Close();
     }
 
@@ -285,7 +359,7 @@ public partial class MainWindow : Window
         var profile = PreloadProfile.Create(ProfileName.Text, hold, Selection());
         if (current != null)
             profile = profile with { Id = current.Id };
-        BeginOperation("Guardando perfil…");
+        BeginOperation(text.Saving);
         Cancel.Visibility = Visibility.Collapsed;
         try
         {
@@ -295,7 +369,7 @@ public partial class MainWindow : Window
             PopulateProfiles();
             Profiles.IsEnabled = true;
             UpdateSummary();
-            Notice($"Perfil «{profile.Name}» guardado.");
+            Notice(text.SavedProfile(profile.Name));
         }
         catch (Exception ex) { ShowError(ex); }
         finally { FinishOperation(); }
@@ -310,15 +384,15 @@ public partial class MainWindow : Window
             var profile = store.Load(current.Id);
             new ModSelection(store.GetLocation(profile.Id), profile.Mods).Preview();
             string link = DesktopShortcut.Create(profile, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-                Environment.ProcessPath!);
-            Notice($"Acceso creado en el escritorio — {Path.GetFileName(link)}");
+                Environment.ProcessPath!, text);
+            Notice($"{text.Created} — {Path.GetFileName(link)}");
         }
         catch (Exception ex) { ShowError(ex); }
     }
 
     private async void BrowseClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Selecciona la carpeta mods de Retold", InitialDirectory = root };
+        var dialog = new OpenFolderDialog { Title = text.Folder, InitialDirectory = root };
         if (dialog.ShowDialog(this) != true || !DiscardEdits())
             return;
         root = dialog.FolderName;
@@ -341,7 +415,7 @@ public partial class MainWindow : Window
         catch (Exception ex) { ShowError(ex); }
     }
 
-    private bool DiscardEdits() => !dirty || MessageBox.Show(this, "¿Descartar los cambios sin guardar?", "MythLoader",
+    private bool DiscardEdits() => !dirty || MessageBox.Show(this, text.Discard, "MythLoader",
         MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     private async void NewClick(object sender, RoutedEventArgs e)
@@ -407,19 +481,26 @@ public partial class MainWindow : Window
             e.Cancel = true;
     }
 
-    private static string FormatSize(long bytes) => bytes >= 1_000_000 ? $"{bytes / 1_000_000d:N2} MB" : $"{bytes / 1000d:N1} KB";
+    internal static string FormatSize(long bytes) => bytes >= 1_000_000 ? $"{bytes / 1_000_000d:N2} MB" : $"{bytes / 1000d:N1} KB";
 
-    private sealed record ModRow(string Id, InstalledMod Mod, int Count, long Bytes, string? Error)
+    private sealed record ModRow(UiText InitialText, string Id, InstalledMod Mod, int Count, long Bytes, string? Error)
     {
+        public UiText Text { get; set; } = InitialText;
         public bool Available => Mod.State == Activation.Active && Error == null;
         public bool Selected { get; set; }
         public bool CanToggle => Available || Selected;
-        public string Detail => Error ?? Mod.Message;
-        public string State => Error != null ? "Revisar" : Mod.State switch
+        public string Detail => Error switch
         {
-            Activation.Active => "Activo",
-            Activation.Inactive => "Inactivo",
-            _ => "Sin verificar"
+            "" => Text.Missing,
+            not null => Error,
+            _ when Mod.State == Activation.Unknown => Mod.Message,
+            _ => $"{Title} · {State}"
+        };
+        public string State => Error != null ? Text.Review : Mod.State switch
+        {
+            Activation.Active => Text.Active,
+            Activation.Inactive => Text.Inactive,
+            _ => Text.Unknown
         };
         public string Badge => Available ? "#E1F4ED" : "#FFF1DA";
         public string Ink => Available ? "#006453" : "#8E5100";
@@ -431,6 +512,6 @@ public partial class MainWindow : Window
             .Replace(" Of ", " of ").Replace(" The ", " the ").Replace(", the ", ", The ");
         public override string ToString() => Id;
         public string Source => Id.StartsWith("local/", StringComparison.OrdinalIgnoreCase)
-            ? "Local" : Separator < 0 ? "Suscripción" : $"Suscripción  ·  {Name[..Separator]}";
+            ? "Local" : Separator < 0 ? Text.Subscribed : $"{Text.Subscribed}  ·  {Name[..Separator]}";
     }
 }

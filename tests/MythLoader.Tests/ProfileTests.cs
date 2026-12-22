@@ -145,8 +145,9 @@ public sealed class ProfileTests : IDisposable
                 {
                     var path = DesktopShortcut.Create(pick, directory, executable);
                     Assert.Throws<IOException>(() => DesktopShortcut.Create(pick, directory, executable));
-                    var (target, args) = ReadLink(path);
+                    var (target, args, icon) = ReadLink(path);
                     Assert.Equal(executable, target, ignoreCase: true);
+                    Assert.Equal($"{executable},0", icon.Replace(", ", ","), ignoreCase: true);
                     Assert.Equal($"--profile {pick.Id:D}", args);
                     var id = Guid.ParseExact(args.Split(' ')[1], "D");
                     var window = new MainWindow(store, launcher, id)
@@ -189,11 +190,11 @@ public sealed class ProfileTests : IDisposable
         await result.Task.WaitAsync(TimeSpan.FromSeconds(25));
     }
 
-    private static (string Target, string Arguments) ReadLink(string path)
+    private static (string Target, string Arguments, string Icon) ReadLink(string path)
     {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true)!)!;
         dynamic link = shell.CreateShortcut(path);
-        try { return ((string)link.TargetPath, (string)link.Arguments); }
+        try { return ((string)link.TargetPath, (string)link.Arguments, (string)link.IconLocation); }
         finally
         {
             Marshal.ReleaseComObject(link);

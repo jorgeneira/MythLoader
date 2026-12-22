@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using MythLoader.Core;
@@ -6,6 +7,9 @@ namespace MythLoader.Desktop;
 
 public static class DesktopApp
 {
+    public static string Version => typeof(DesktopApp).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+
     [DllImport("kernel32.dll")]
     private static extern uint GetConsoleProcessList([Out] uint[] processes, uint count);
 
