@@ -10,7 +10,7 @@ public sealed class Preloader
     private readonly TimeSpan preparationTimeout;
 
     public Preloader() : this(
-        file => ModCache.OpenVerified(file.FullPath, FileShare.ReadWrite | FileShare.Delete),
+        file => LocalFiles.OpenVerified(file.FullPath, FileShare.ReadWrite | FileShare.Delete),
         TimeSpan.FromMinutes(2))
     { }
 
@@ -21,11 +21,19 @@ public sealed class Preloader
     }
 
     public static IReadOnlyList<CacheFile> DryRun(string modFolder, CancellationToken token = default)
-        => new ModCache().Discover(modFolder, token);
+        => ModCache.Discover([modFolder], token);
 
     // The callback runs once with every stream rewound and still open, even for a zero hold.
-    public async Task<PreloadResult> PreloadAsync(string modFolder, int holdSeconds = DefaultHoldSeconds,
-        Action<PreloadResult>? onReady = null, CancellationToken token = default)
+    public Task<PreloadResult> PreloadAsync(string modFolder, int holdSeconds = DefaultHoldSeconds,
+        Action<PreloadResult>? onReady = null, CancellationToken token = default) =>
+        RunAsync([modFolder], holdSeconds, result =>
+        {
+            onReady?.Invoke(result);
+            return Task.CompletedTask;
+        }, token);
+
+    internal async Task<PreloadResult> RunAsync(IReadOnlyList<string> folders, int holdSeconds,
+        Func<PreloadResult, Task> onReady, CancellationToken token)
     {
         if (holdSeconds is < 0 or > MaxHoldSeconds)
             throw new ArgumentOutOfRangeException(nameof(holdSeconds));
@@ -39,7 +47,7 @@ public sealed class Preloader
                 preparation.CancelAfter(preparationTimeout);
                 try
                 {
-                    var files = DryRun(modFolder, preparation.Token);
+                    var files = ModCache.Discover(folders, preparation.Token);
                     var buffer = new byte[128 * 1024];
                     long total = 0;
                     foreach (var file in files)
@@ -60,7 +68,7 @@ public sealed class Preloader
             }
 
             token.ThrowIfCancellationRequested();
-            onReady?.Invoke(result);
+            await onReady(result).ConfigureAwait(false);
             await Task.Delay(TimeSpan.FromSeconds(holdSeconds), token).ConfigureAwait(false);
             return result;
         }

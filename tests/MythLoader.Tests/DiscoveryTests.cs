@@ -87,7 +87,7 @@ public sealed class DiscoveryTests : IDisposable
         try
         {
             Assert.Throws<InvalidDataException>(() => Preloader.DryRun(mod.Root));
-            Assert.Throws<InvalidDataException>(() => ModCache.OpenVerified(file.FullPath, FileShare.Read));
+            Assert.Throws<InvalidDataException>(() => LocalFiles.OpenVerified(file.FullPath, FileShare.Read));
             mod.AssertReleased();
         }
         finally

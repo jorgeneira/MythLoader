@@ -5,7 +5,9 @@ namespace MythLoader.Tests;
 
 internal sealed class SyntheticMod : IDisposable
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("Myth Loader ").FullName;
+    public string Mods { get; } = Directory.CreateTempSubdirectory("Myth Loader ").FullName;
+    public string Root => Path.Combine(Mods, "local", "Example Mod");
+    public string Status => Path.Combine(Mods, "myth-mod-status.json");
     public string Cache => Path.Combine(Root, "intermediate", "modelcache");
     public string Manifest => Path.Combine(Cache, "modelManifest_mods.xml");
     public string Model => Path.Combine(Cache, "Units", "Body.tmm");
@@ -15,6 +17,7 @@ internal sealed class SyntheticMod : IDisposable
     public SyntheticMod()
     {
         Directory.CreateDirectory(Path.Combine(Cache, "Units"));
+        File.WriteAllText(Status, """{"Mods":[{"Path":"local\\Example Mod\\","Title":"Display name","Enabled":true,"Priority":3}]}""");
         File.WriteAllBytes(Model, [1, 2, 3]);
         File.WriteAllBytes(Animation, new byte[TotalBytes - 3]);
         File.WriteAllBytes(Model + ".data", [4]);
@@ -53,5 +56,5 @@ internal sealed class SyntheticMod : IDisposable
 
     public static FileStream Exclusive(string path) => File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
 
-    public void Dispose() => Directory.Delete(Root, recursive: true);
+    public void Dispose() => Directory.Delete(Mods, recursive: true);
 }
