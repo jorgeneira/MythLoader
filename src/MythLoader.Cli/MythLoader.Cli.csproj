@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MythLoader.Core\MythLoader.Core.csproj" />
+    <ProjectReference Include="..\MythLoader.Desktop\MythLoader.Desktop.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

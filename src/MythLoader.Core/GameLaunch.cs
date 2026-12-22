@@ -20,9 +20,7 @@ public sealed class GameLaunch(IGameLauncher launcher)
         int holdSeconds = Preloader.DefaultHoldSeconds, Action<PreloadResult>? onAccepted = null,
         CancellationToken token = default)
     {
-        if (identifiers.Count is < 1 or > 64)
-            throw new InvalidDataException("Select between 1 and 64 installed mods.");
-        var selection = identifiers.ToArray();
+        var selection = new ModSelection(modsFolder, identifiers);
         var folders = RequireActive();
         return Loader.RunAsync(folders, holdSeconds, async result =>
         {
@@ -45,18 +43,9 @@ public sealed class GameLaunch(IGameLauncher launcher)
             onAccepted?.Invoke(result);
         }, token);
 
-        List<string> RequireActive()
+        string[] RequireActive()
         {
-            var resolved = new List<string>();
-            foreach (var id in selection)
-            {
-                var mod = InstalledMod.Inspect(modsFolder, id, token);
-                if (mod.State != Activation.Active)
-                    throw new InvalidDataException($"{mod.State}: {mod.Message} Launch stopped.");
-                if (resolved.Contains(mod.Folder!, StringComparer.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Duplicate selection: {id}.");
-                resolved.Add(mod.Folder!);
-            }
+            var resolved = selection.Resolve(token);
             if (launcher.IsRunning)
                 throw new IOException("Retold is already running. Close it before launching again.");
             return resolved;

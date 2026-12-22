@@ -1,8 +1,32 @@
 # MythLoader
 
-MythLoader preloads the models and animations declared by selected Age of Mythology: Retold mods. The Windows CLI can inspect installed local and subscribed copies and request an Xbox PC launch. The reusable .NET library also supports offline testing. The effect of preloading on startup reliability remains unverified.
+MythLoader preloads the models and animations declared by selected Age of Mythology: Retold mods. A single Windows executable provides a WPF profile editor, desktop shortcut launcher and command line. It supports installed local and subscribed copies and the Xbox PC launch entry. The effect of preloading on startup reliability remains unverified.
 
 MythLoader never changes activation, priorities, subscriptions, manifests, game files or cloud choices. Selecting a mod controls which files are read. Retold still loads all mods enabled in the game.
+
+## Desktop profiles
+
+1. Keep `MythLoader.exe` in a stable location and open it without arguments. The editor uses Spanish labels. If exactly one Retold player directory with a mod status file is found under your Windows Games folder, the editor suggests it. Check the displayed folder or use **Elegir carpeta** to choose the intended player's `mods` directory.
+2. Use **+ Nuevo** for a new profile. Review the active model mods, initially selected in priority order, and their file counts and sizes. Unchecking a mod excludes it from preloading only. The editor warns about omitted active model mods.
+3. Use **Probar precarga** to recheck the selection, read all declared models and animations, then release them immediately without starting Retold.
+4. Enter a unique profile name and hold duration (0–180 seconds). Click **Guardar perfil**, then **Crear acceso en el escritorio**. **Iniciar Retold** launches the current selection directly.
+5. Open the named shortcut to launch. If additional active model mods are present, review the prompt before proceeding. After Windows accepts the request the shortcut window hides while MythLoader holds the files, then exits. Complete Xbox sign-in as needed.
+
+Select a saved profile in **Perfiles guardados** to edit it. Saving a change keeps the same ID, so existing shortcuts use the updated selection. A name change does not rename existing links. Create a new profile for a different player folder. An unavailable selected mod blocks startup. Restore it in Retold or explicitly remove it from the selection and save again. If you move the executable, recreate the shortcuts. Existing links are never overwritten.
+
+### Profile storage and commands
+
+Version 1 JSON profiles in `%LOCALAPPDATA%\MythLoader\profiles` contain an ID, name, fixed `xbox-pc` target, hold time and ordered, source-qualified identifiers. Machine-specific folders are stored separately in `%LOCALAPPDATA%\MythLoader\locations` under the same ID. A shortcut passes only `--profile <id>`. Profiles cannot specify executables, command lines or launch scripts.
+
+~~~powershell
+$loader = '.\artifacts\win-x64\MythLoader.exe'
+& $loader profiles
+$id = 'REPLACE-WITH-PRINTED-PROFILE-GUID'
+& $loader test-profile $id
+& $loader launch-profile $id
+~~~
+
+`test-profile` reads and releases the current files without launching. `launch-profile` uses the same saved selection and duration as the desktop shortcut, printing warnings to the console without an interactive prompt. All launches recheck activation and rediscover the selected manifests and files. Updated files are read from disk. Missing files, duplicate selections and conflicting paths stop preparation.
 
 ## Launch with installed mods on Xbox PC
 
@@ -64,7 +88,7 @@ The current limits are 8 MiB of XML, 4,096 entries, 16 GiB of payloads, 100,000 
 
 ## Build and test
 
-Use Windows and the .NET 10 SDK. The first restore needs NuGet access for the test runner and test dependencies. Tests create temporary synthetic mods and a fake launch callback. The junction test uses Windows PowerShell. No game installation, player profile, toolkit, converter or private data is required.
+Use Windows and the .NET 10 SDK. The first restore needs NuGet access for the test runner and test dependencies. Tests use temporary synthetic mods and a fake game launcher. Junction tests use Windows PowerShell. Shortcut tests create temporary Windows Shell links and exercise the WPF startup flow with a fake launcher. No game installation, player profile, toolkit, converter or private data is required.
 
 ~~~powershell
 $dotnet = if (Test-Path .\.tools\dotnet\dotnet.exe) { '.\.tools\dotnet\dotnet.exe' } else { 'dotnet' }

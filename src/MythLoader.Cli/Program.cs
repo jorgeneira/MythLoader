@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using MythLoader.Core;
+using MythLoader.Desktop;
 
 namespace MythLoader.Cli;
 
@@ -8,6 +9,11 @@ internal static class Program
 {
     private const string Usage = """
         MythLoader | Retold model preload
+          MythLoader                                    Open the profile editor
+          MythLoader --profile <id>                     Start a saved profile
+          MythLoader profiles
+          MythLoader test-profile <id>
+          MythLoader launch-profile <id>
           MythLoader dry-run <mod-folder>
           MythLoader preload-only <mod-folder> [--hold-seconds 0-180]
           MythLoader list-mods <mods-directory>
@@ -16,12 +22,18 @@ internal static class Program
 
         Offline commands take a mod folder containing intermediate/modelcache.
         Choose identifiers from list-mods, e.g. local/MyMod or subscribed/123_MyMod.
-        Only launch requests Xbox PC activation. No command changes mod settings.
+        Test commands never start Retold. No command changes mod settings.
         Default hold is 90 seconds. Zero still reads all files. Ctrl+C cancels.
         """;
 
-    private static async Task<int> Main(string[] args)
+    [STAThread]
+    private static int Main(string[] args)
     {
+        if (args.Length == 0)
+            return DesktopApp.Run(new XboxPcLauncher(), null);
+        if (args is ["--profile", var value] && Guid.TryParseExact(value, "D", out var id))
+            return DesktopApp.Run(new XboxPcLauncher(), id);
+
         using var cancellation = new CancellationTokenSource();
         ConsoleCancelEventHandler cancel = (_, e) =>
         {
@@ -31,7 +43,7 @@ internal static class Program
         Console.CancelKeyPress += cancel;
         try
         {
-            return await RunAsync(args, Console.Out, Console.Error, cancellation.Token);
+            return RunAsync(args, Console.Out, Console.Error, cancellation.Token).GetAwaiter().GetResult();
         }
         finally
         {
@@ -40,7 +52,7 @@ internal static class Program
     }
 
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken token,
-        IGameLauncher? launcher = null)
+        IGameLauncher? launcher = null, ProfileStore? store = null)
     {
         try
         {
@@ -48,6 +60,29 @@ internal static class Program
             {
                 output.WriteLine(Usage);
                 return 0;
+            }
+            if (args is ["profiles"])
+            {
+                store ??= ProfileStore.Default;
+                foreach (var key in store.ListIds())
+                    output.WriteLine($"{key:D}\t{store.Load(key).Name}");
+                return 0;
+            }
+            if (args is ["test-profile" or "launch-profile", var valueId] && Guid.TryParseExact(valueId, "D", out var id))
+            {
+                store ??= ProfileStore.Default;
+                var profile = store.Load(id);
+                var location = store.GetLocation(id);
+                output.WriteLine($"Profile: {profile.Name}");
+                if (args[0] == "test-profile")
+                {
+                    var selection = new ModSelection(location, profile.Mods);
+                    WarnAboutOthers(selection, output, token);
+                    var test = await selection.TestAsync(token);
+                    output.WriteLine($"Test passed: {test.FileCount} files, {test.BytesRead} bytes read. Released all files.");
+                    return 0;
+                }
+                args = ["launch", location, .. profile.Mods, "--hold-seconds", profile.HoldSeconds.ToString(CultureInfo.InvariantCulture)];
             }
             if (args is ["dry-run", var modFolder])
             {
@@ -63,8 +98,8 @@ internal static class Program
 
             if (args is ["list-mods", var root])
             {
-                foreach (string id in InstalledMod.ListFolders(root, token))
-                    output.WriteLine(id);
+                foreach (string folderId in InstalledMod.ListFolders(root, token))
+                    output.WriteLine(folderId);
                 return 0;
             }
             if (args is ["check-mod", var mods, var name])
@@ -99,7 +134,10 @@ internal static class Program
                 }
 
                 if (launch)
+                {
+                    WarnAboutOthers(new ModSelection(args[1], args[2..end]), output, token);
                     await new GameLaunch(launcher ?? new XboxPcLauncher()).StartAsync(args[1], args[2..end], hold, Report, token);
+                }
                 else
                     await new Preloader().PreloadAsync(args[1], hold, Report, token);
                 output.WriteLine("Released all files.");
@@ -120,5 +158,11 @@ internal static class Program
             error.WriteLine($"MythLoader: {ex.Message}");
             return 1;
         }
+    }
+
+    private static void WarnAboutOthers(ModSelection selection, TextWriter output, CancellationToken token)
+    {
+        foreach (var id in selection.OtherActiveModels(token))
+            output.WriteLine($"Warning: active model mod outside this preload: {id}");
     }
 }

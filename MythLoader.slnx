@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/MythLoader.Cli/MythLoader.Cli.csproj" />
     <Project Path="src/MythLoader.Core/MythLoader.Core.csproj" />
+    <Project Path="src/MythLoader.Desktop/MythLoader.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MythLoader.Tests/MythLoader.Tests.csproj" />

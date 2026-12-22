@@ -1,0 +1,204 @@
+<Window x:Class="MythLoader.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MythLoader" Width="1060" Height="710" MinWidth="930" MinHeight="660"
+        WindowStartupLocation="CenterScreen" Background="#EFF3F6" Foreground="#152C40"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Muted" Color="#52697A"/>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#1D4557"/>
+            <Setter Property="BorderBrush" Value="#CAD6DF"/>
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#158675"/>
+                                <Setter TargetName="Surface" Property="Opacity" Value=".84"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value=".66"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#C2D0DC"/>
+            <Setter Property="Foreground" Value="#152C40"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style x:Key="Title" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,16,0,6"/>
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#D8E1E8"/>
+            <Setter Property="Padding" Value="22,18"/>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="84"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Background="#102A40">
+            <Grid Margin="28,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Fill="#FFD28A" Margin="0,0,15,0" VerticalAlignment="Center"
+                          Data="M0,38 L0,7 7,3 21,23 35,3 42,7 42,38 34,34 34,17 21,36 8,17 8,34 Z M21,0 L23,6 29,8 23,10 21,16 19,10 13,8 19,6 Z"/>
+                    <StackPanel>
+                        <TextBlock Text="MythLoader" FontSize="25" Foreground="White" FontWeight="SemiBold"/>
+                        <TextBlock Text="Age of Mythology: Retold" Foreground="#B5CAD9" FontSize="13"/>
+                    </StackPanel>
+                </StackPanel>
+                <Canvas Width="330" Height="84" HorizontalAlignment="Right" Margin="0,0,146,0" ClipToBounds="True">
+                    <Path Stroke="#34546A" Data="M4,69 L53,31 100,58 168,19 221,42 258,14 310,65 M53,31 L90,-8 M100,58 L151,92 168,19 M221,42 L222,90"/>
+                    <Path Fill="#8FAFC1" Data="M50,31 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0 M97,58 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0 M218,42 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0 M256,14 a2,2 0 1,1 4,0 a2,2 0 1,1 -4,0"/>
+                    <Path Fill="#FFD28A" Data="M168,10 L170,17 177,19 170,21 168,28 166,21 159,19 166,17 Z"/>
+                </Canvas>
+                <Border CornerRadius="16" Background="#204259" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="15,7">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#83E1BD" Margin="0,1,9,0"/>
+                        <TextBlock Foreground="#E8F4F8" Text="Xbox PC" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="1" Margin="24,22,24,18" x:Name="Editor">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Actualizar" Click="RefreshClick" Padding="12,6"/>
+                        <TextBlock Style="{StaticResource Title}" Text="Mods instalados"/>
+                    </DockPanel>
+                    <DockPanel Grid.Row="1" Margin="0,17,0,16">
+                        <Button DockPanel.Dock="Right" Click="BrowseClick" Content="Elegir carpeta" Margin="10,0,0,0" Padding="11,7"/>
+                        <Border Background="#F2F6F9" CornerRadius="6" Padding="11,0">
+                            <TextBlock x:Name="Folder" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="13"/>
+                        </Border>
+                    </DockPanel>
+                    <DockPanel Grid.Row="2" Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Text="Archivos" FontSize="13"/>
+                        <CheckBox x:Name="All" Content=" Seleccionar activos" VerticalAlignment="Center" VerticalContentAlignment="Center" Click="AllClick" Foreground="#285366" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="ModsList" HorizontalContentAlignment="Stretch">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="0,13,4,13" BorderBrush="#E3EAF0" BorderThickness="0,1,0,0" ToolTip="{Binding Detail}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="85"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" Click="ModClick" IsEnabled="{Binding CanToggle}"
+                                                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Margin="0,0,8,0">
+                                                <StackPanel Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" Foreground="#152C40"/>
+                                                    <TextBlock Text="{Binding Source}" Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </CheckBox>
+                                            <Border Grid.Column="1" VerticalAlignment="Center" Background="{Binding Badge}" Padding="9,4" CornerRadius="12">
+                                                <TextBlock Text="{Binding State}" Foreground="{Binding Ink}" FontSize="12" FontWeight="SemiBold"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding Count}" TextAlignment="Right" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Size}" Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource Muted}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="Empty" Grid.Row="3" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+                    <Border Grid.Row="4" Background="#E6F4F0" CornerRadius="8" Padding="15,12" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Mods seleccionados" Foreground="#315D58" FontSize="12"/>
+                                <TextBlock x:Name="SelectedCount" Style="{StaticResource Title}" Foreground="#005E55"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                <TextBlock Text="Archivos" Foreground="#315D58" FontSize="12"/>
+                                <TextBlock x:Name="FileCount" Style="{StaticResource Title}" Foreground="#005E55"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                <TextBlock Text="Tamaño total" Foreground="#315D58" FontSize="12"/>
+                                <TextBlock x:Name="TotalSize" Style="{StaticResource Title}" Foreground="#005E55"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <Button x:Name="Save" Click="SaveClick" Content="Guardar perfil" Background="#183C53" Foreground="White" BorderBrush="#183C53" Padding="12,10"/>
+                        <Button x:Name="Shortcut" Click="ShortcutClick" Content="Crear acceso en el escritorio" Margin="0,9,0,0" Padding="12,9"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Click="NewClick" Content="+ Nuevo" Padding="11,6"/>
+                            <TextBlock Style="{StaticResource Title}" Text="Perfil de inicio"/>
+                        </DockPanel>
+                        <TextBlock Text="Perfiles guardados" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="Profiles" DisplayMemberPath="Name" SelectionChanged="ProfileChanged" Padding="9,7" FontSize="14"/>
+                        <TextBlock Text="Nombre del perfil" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="ProfileName" MaxLength="64" TextChanged="FieldChanged"/>
+                        <TextBlock Text="Mantener archivos abiertos" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="Hold" Width="65" TextAlignment="Center" MaxLength="3" TextChanged="FieldChanged"/>
+                            <TextBlock Text="segundos  ·  0 a 180" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="La selección solo controla la precarga. Retold conserva todos los mods habilitados." Margin="0,16,0,0" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+        <Border Grid.Row="2" Background="White" Padding="25,17" BorderThickness="0,1,0,0" BorderBrush="#D8E1E8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0">
+                    <Button x:Name="Cancel" Content="Cancelar" Click="CancelClick" Visibility="Collapsed"/>
+                    <Button x:Name="Test" Click="TestClick" Content="Probar precarga" Padding="18,11" ToolTip="Lee la selección y libera los archivos sin iniciar Retold."/>
+                    <Button x:Name="Play" Click="PlayClick" Background="#007467" Foreground="White" BorderBrush="#007467" Padding="22,11" Margin="10,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Fill="White" Data="M0,0 L0,12 10,6 Z" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Text="Iniciar Retold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="56" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

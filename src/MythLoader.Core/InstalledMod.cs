@@ -4,7 +4,7 @@ namespace MythLoader.Core;
 
 public enum Activation { Unknown, Inactive, Active }
 
-public sealed record InstalledMod(Activation State, string Message, string? Folder = null)
+public sealed record InstalledMod(Activation State, string Message, string? Folder = null, int? Priority = null)
 {
     private const string StatusFile = "myth-mod-status.json";
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
@@ -33,10 +33,9 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
 
     public static InstalledMod Inspect(string modsFolder, string identifier, CancellationToken token = default)
     {
-        var parts = identifier.Replace('\\', '/').Split('/');
-        if (parts.Length != 2 || !Sources.Contains(parts[0], Names) || string.IsNullOrWhiteSpace(parts[1]) ||
-            parts[1].IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || parts[1].EndsWith('.') || parts[1].EndsWith(' '))
+        if (!IsIdentifier(identifier))
             return new(Activation.Unknown, "Choose local/<folder> or subscribed/<folder> from list-mods.");
+        var parts = identifier.Replace('\\', '/').Split('/');
 
         try
         {
@@ -55,6 +54,7 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
                 return new(Activation.Unknown, $"Expected up to 10000 mod records in {StatusFile}.");
 
             bool? active = null;
+            int? priority = null;
             foreach (var row in rows.EnumerateArray())
             {
                 token.ThrowIfCancellationRequested();
@@ -65,12 +65,15 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
                 if (active.HasValue)
                     return new(Activation.Unknown, $"Multiple records for {identifier} in {StatusFile}.");
                 active = enabled;
+                if (fields.TryGetValue("Priority", out var rank) && rank.ValueKind == JsonValueKind.Number &&
+                    rank.TryGetInt32(out int value))
+                    priority = value;
             }
 
             return active switch
             {
-                true => new(Activation.Active, $"{identifier} is enabled.", folder),
-                false => new(Activation.Inactive, $"{identifier} is disabled in {StatusFile}.", folder),
+                true => new(Activation.Active, $"{identifier} is enabled.", folder, priority),
+                false => new(Activation.Inactive, $"{identifier} is disabled in {StatusFile}.", folder, priority),
                 null => new(Activation.Unknown, $"No matching record for {identifier} in {StatusFile}. Check the profile and folder name.")
             };
         }
@@ -82,6 +85,16 @@ public sealed record InstalledMod(Activation State, string Message, string? Fold
         {
             return new(Activation.Unknown, ex.Message);
         }
+    }
+
+    internal static bool IsIdentifier(string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+            return false;
+        var parts = identifier.Replace('\\', '/').Split('/');
+        return parts.Length == 2 && Sources.Contains(parts[0], Names) && !string.IsNullOrWhiteSpace(parts[1]) &&
+            parts[1].Length <= 255 && parts[1].IndexOfAny(Path.GetInvalidFileNameChars()) < 0 &&
+            !parts[1].EndsWith('.') && !parts[1].EndsWith(' ');
     }
 
     private static Dictionary<string, JsonElement> Fields(JsonElement record)
