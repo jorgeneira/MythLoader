@@ -1,6 +1,6 @@
 # MythLoader change history
 
-## 0.1.0-beta.2 (private preview)
+## 0.1.0-beta.2 (2026-12-31)
 
 - Refresh lists only installed model mods. Missing profile entries are reported separately and stay saved until you confirm a change.
 - Choose Xbox PC, Steam or Manual for each profile. New profiles suggest Manual when both stores or neither store are detected.

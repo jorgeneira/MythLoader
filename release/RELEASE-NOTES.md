@@ -1,27 +1,29 @@
-# MythLoader v0.1.0-beta.1
+# MythLoader Lite v0.1.0-beta.2
 
-An experimental launcher for Age of Mythology: Retold on **Windows x64 with Xbox PC**. Save a set of installed model mods, test the file reads and launch from a desktop shortcut. The editor is available in English and Spanish.
+If Age of Mythology: Retold crashes on startup with custom models and reports `TMModelSystem.cpp` at line 373, MythLoader can preload the model and animation files and keep them open while the game starts. This beta adds two ways to start Retold alongside Xbox PC.
 
-## Getting started
+## What changed
 
-1. Install the [Windows x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for the lightweight build. Download `MythLoader-win-x64-lite.zip` and its matching `.sha256` file.
-2. Run `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` and compare the value with the checksum before extracting. The preview is unsigned.
-3. Enable your mods inside Retold, close the game, extract the entire ZIP and open `MythLoader.exe`.
-4. Check the player’s mods folder and select the active model mods. Choose **Test preload**. Start with a 90-second hold, save your profile and create a shortcut.
+- **Steam** requests a launch through your Steam client after preloading. Sign in first. Automatic Steam launch still needs verification on a Steam installation.
+- **Manual** lets you start the game yourself. Choose **Preload & wait**, then launch Retold when **Start Retold now** appears. Try this if your launcher needs extra steps.
+- **Refresh** now shows only installed model mods. Missing entries stay in the saved profile and appear in a separate warning. Reinstall them and refresh, or confirm a revised selection.
+- Existing Xbox profiles keep their launch method. New profiles suggest Manual if both stores or neither store are detected.
 
-## What the beta covers
+## Install or upgrade
 
-- Reads selected models and animations from installed additive manifests. Supports local and subscribed mods.
-- Shows read progress and a countdown once Windows accepts the launch request. The timer does not indicate when the game reaches the menu.
-- Leaves activation, priorities, subscriptions, manifests and cloud choices to Retold.
-- Includes optional command-line diagnostics. A diagnostic may reproduce a startup failure.
+1. Install the [Windows x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) if needed. If Lite beta 1 runs on your PC, you already have it.
+2. Download `MythLoader-win-x64-lite.zip` below. This beta is unsigned. In PowerShell, run `Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256` and compare the result with the checksum below.
+3. Extract the ZIP. Enable your mods in Retold, close the game, then open `MythLoader.exe`. Check the player folder, select your active model mods and choose a launch method. Start with a **90-second hold** and save your profile.
+4. For Xbox PC or Steam, click **Start Retold** once. For Manual, use **Preload & wait**. Leave the countdown running while Retold loads. Recreate shortcuts if you moved the executable.
 
-## Known limits and feedback
+## SHA-256
 
-On one PC with Xbox PC build 100.19.18883.0 and three subscribed model mods, the first three 90-second held launches reached the main menu. Three ordinary launches and three launches that released the same files before starting Retold stopped at a model error (373). Testing stopped for the two failing modes after the same failure repeated twice. Earlier editor checks showed all three models together.
+~~~text
+06565e2f77a78821922778ec92935035c6c29e60b265e4e2bcd77d29cbbc790d  MythLoader-win-x64-lite.zip
+~~~
 
-Two further 90-second held launches, one from each extracted build, reached the menu. All 11 attempts shared one Windows session. Timing and cache state were uncontrolled. This small comparison cannot predict your success rate. Cold starts, Steam and other computers still need testing. A preload cannot repair invalid mod files. If a model or animation assertion appears, stop the attempt. Avoid ignoring the assertion or repeatedly retrying.
+## Testing and feedback
 
-For a useful issue report, include the MythLoader and Retold versions, platform, number of selected mods, hold time, whether this was the first run after a reboot, and the observed result. Include line 373 or 428 if visible. Keep personal paths, account details, raw logs, crash dumps and game assets private.
+All 136 automated tests passed. The tests simulate game launches. [Earlier Xbox PC results](https://github.com/jorgeneira/MythLoader/blob/v0.1.0-beta.2/docs/diagnostics.md#startup-test-results) cover one PC. The countdown measures how long files stay open. Preloading cannot repair missing or damaged assets.
 
-MythLoader is an independent MIT-licensed utility. Third-party terms are listed in the archive. No game or mod content is included.
+[Report an issue](https://github.com/jorgeneira/MythLoader/issues) with your game build, launch method, mod count, hold time and whether Retold reached the menu. Include the assertion file and line if shown. Keep full logs, personal paths and account IDs private.

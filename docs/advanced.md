@@ -17,9 +17,9 @@ $env:DOTNET_ROOT_X64 = (Resolve-Path .\dotnet).Path
 
 This setting applies to that PowerShell session and its child processes. Desktop shortcuts opened from Explorer won't inherit it. For one-click shortcuts, use the [Desktop Runtime installer](../README.md#install-mythloader-lite). When using the ZIPs, update both runtimes manually.
 
-## Launch methods in the beta 2 preview
+## Launch methods
 
-The [public beta 1](../README.md) launches Xbox PC. The beta 2 preview adds **Steam** and **Manual**. The editor suggests an installed store when it detects just one, or Manual if both or neither are detected. Check the suggested method and the player folder separately. Existing profiles keep their saved choice. Create a new profile and shortcut for Steam or Manual if you still use beta 1.
+Beta 2 adds **Steam** and **Manual** alongside **Xbox PC**. The editor suggests an installed store when it detects just one, or Manual if both or neither are detected. Check the suggested method and the player folder separately. Existing profiles keep their saved choice. Create a new profile and shortcut for Steam or Manual if you still use beta 1.
 
 - **Steam** sends one `steam://run/1934680` request through Windows after preloading. Open Steam and sign in first. A successful request cannot confirm that the game opened.
 - **Manual** keeps the files open for 1–180 seconds. Click **Preload & wait**, then open Retold yourself at **Start Retold now**. The countdown begins immediately after preparation.

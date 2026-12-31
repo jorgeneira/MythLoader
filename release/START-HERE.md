@@ -1,29 +1,31 @@
 # MythLoader Lite v0.1.0-beta.2 · Windows x64
 
-Private test build for Age of Mythology: Retold. Automatic launch through Steam still needs testing on a Steam installation. Please keep this build private while we test it.
+MythLoader keeps custom model and animation files open while Age of Mythology: Retold starts. Try it if enabled mods trigger an assertion in `TMModelSystem.cpp` at line 373. It cannot repair missing or damaged files.
 
 ## Set up
 
 1. Install the **.NET Desktop Runtime 10** for Windows **x64** from [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) if needed. If Lite beta 1 already runs, you have the runtime.
-2. Extract the entire ZIP into a separate folder and run `MythLoader.exe`. Check **v0.1.0-beta.2** in the header. Choose English or Español.
-3. Keep the same mods enabled in Retold as in your previous test. Close the game completely before each attempt. Keep Steam open and signed in for the Steam tests.
-4. Use **+ New** for a separate test profile. Check the suggested folder. **Choose folder** should point to `Games\Age of Mythology Retold\<player>\mods` containing `myth-mod-status.json`. Select all active model mods. The list filters for `intermediate/modelcache/modelManifest_mods.xml`. Selection only controls preloading.
-5. Optionally use **Test preload** to check readability. This releases the files immediately and leaves Retold closed.
+2. Enable your mods in Retold, then close the game. Extract the entire ZIP into a folder you intend to keep and open `MythLoader.exe`. Choose English or Español.
+3. Check the suggested folder. Use **Choose folder** to select the player's `Games\Age of Mythology Retold\<player>\mods` folder containing `myth-mod-status.json`.
+4. Select your active model mods. **Test preload** reads and releases their files with Retold closed. Resolve any errors before continuing.
+5. Choose a **Launch method** below. Name the profile, start with **90 seconds** and click **Save profile**. You can increase the hold to 180 seconds if startup takes longer.
 
-## Try these separately
+## Start Retold
 
-1. **Steam button** · Select **Steam** under **Launch method**. Name the profile “Steam test”, set **180** seconds, then **Save profile**. Click **Start Retold** once. Leave the countdown running. Check Steam for prompts. Let MythLoader make the launch request.
-2. **Steam shortcut** · If the button worked, close Retold and wait for the hold to end. Choose **Create desktop shortcut** on the saved Steam profile. Open that new shortcut once. Check that the same mods load and Retold starts once.
-3. **Manual** · With Retold closed, select **Manual** and keep the same mods and **180** seconds. Click **Preload & wait**. When you see **Start Retold now**, open Retold yourself in Steam. Leave the countdown running. You can do this without saving over the Steam profile.
+- **Xbox PC** · Click **Start Retold** once. Complete Xbox sign-in if prompted.
+- **Steam** · Open Steam and sign in first. Click **Start Retold** once and check Steam for prompts. Automatic Steam launch still needs verification on a Steam installation. If the game stays closed, check for pending requests before trying Manual.
+- **Manual** · Click **Preload & wait**. When you see **Start Retold now**, open Retold yourself through your usual launcher. Manual requires a hold of at least one second.
 
-If you use Xbox PC, select **Xbox PC** and complete Xbox sign-in if prompted. Automatic launches allow 0–180 seconds. Manual requires 1–180. **Release files** ends the hold early and leaves the game running. A Steam or Windows request may still complete after cancellation or a timeout. Check before trying again.
+Leave the countdown running while the game loads. The timer shows how long the files will stay open. **Release files** ends the hold early and leaves the game running. A launch request may still complete after a timeout or cancellation.
 
-## What to report
+## Profiles and upgrades
 
-For each attempt, share the launch method, game build, mod names or count, hold time, whether the game opened once, and whether you reached the menu before the timer expired. Mention any unexpected default launch method or missing model mod. If an assertion appears, record its file and line, avoid **Ignore**, and stop that attempt. Keep full logs, account IDs and personal paths private.
+Saved profiles live under `%LOCALAPPDATA%\MythLoader`. Beta 1 profiles keep Xbox PC. Use **+ New** for a separate Steam or Manual profile if you still use beta 1. Choose **Create desktop shortcut** after saving. Shortcuts point to the executable that created them, so recreate them if you move the app.
 
-## Profiles and limits
+**Refresh** lists installed mods with model manifests. Missing profile entries appear in a separate warning. Restore the mods and refresh, or save a revised selection and confirm the change. MythLoader leaves your mods and load order untouched.
 
-Both versions share `%LOCALAPPDATA%\MythLoader`. Existing beta 1 profiles stay on Xbox PC. For Steam or Manual create a new profile in beta 2. Beta 1 cannot load those launch methods. Shortcuts point to the executable that created them. Recreate shortcuts if you move the executable.
+## Troubleshooting
 
-Missing, inactive or ambiguous mods and conflicting assets can block preparation. Preloading cannot repair damaged assets. MythLoader never changes your mods or load order. This build is unsigned and has no updater. See CHANGELOG.md and LICENSE-REVIEW.md for details.
+If an assertion appears, record its file and line and stop that attempt. Avoid **Ignore**. In a [bug report](https://github.com/jorgeneira/MythLoader/issues), include the game build, launch method, selected mod count, hold time and whether you reached the menu. Keep full logs, account IDs and personal paths private.
+
+This beta is unsigned and has no updater. See CHANGELOG.md and LICENSE-REVIEW.md for details.

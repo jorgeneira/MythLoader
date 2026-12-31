@@ -2,9 +2,9 @@
 
 **Does Age of Mythology: Retold crash on startup with mods enabled?** If you see an **Assertion Error** in `TMModelSystem.cpp` at **line 373** or `Failed to load TMModel` in `MythLog.txt`, MythLoader may help. This experimental launcher preloads custom models and animations and keeps the files open while Retold starts.
 
-Windows x64 · Xbox app for PC · English / Español · [MIT license](LICENSE) · [Change history](CHANGELOG.md)
+Windows x64 · Xbox PC / Steam / Manual · English / Español · [MIT license](LICENSE) · [Change history](CHANGELOG.md)
 
-[Download MythLoader Lite v0.1.0-beta.1](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip) · [SHA-256](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.1/MythLoader-win-x64-lite.zip.sha256) · [Release notes](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.1)
+[Download MythLoader Lite v0.1.0-beta.2](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.2/MythLoader-win-x64-lite.zip) · [SHA-256](https://github.com/jorgeneira/MythLoader/releases/download/v0.1.0-beta.2/MythLoader-win-x64-lite.zip.sha256) · [Release notes](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.2)
 
 [Check the error](#assertion-error-in-tmmodelsystemcpp-line-373) · [Install Lite](#install-mythloader-lite) · [Start the game](#get-started) · [FAQ](#faq)
 
@@ -26,12 +26,12 @@ PreGame  26659:  Failed to load TMModel: shared\units\myth\aevor\aevor_body
 
 If the path points to an enabled mod with custom models, try launching through MythLoader with a **90-second hold**. It leaves your game files, mods, load order, subscriptions and cloud settings untouched. Preloading cannot repair missing or damaged files.
 
-In [nine tests on one PC](docs/diagnostics.md#startup-test-results), Retold reached the menu on all three launches with the files held open. The other six stopped at line 373. Results on other PCs may vary. Steam is untested.
+In [nine Xbox PC tests on one computer](docs/diagnostics.md#startup-test-results), Retold reached the menu on all three launches with the files held open. The other six stopped at line 373. Results on other PCs may vary. Automatic Steam launch still needs verification on a Steam installation. You can also use **Manual** to open the game yourself.
 
 ## Install MythLoader Lite
 
 1. On [Microsoft’s .NET 10 download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), choose the Windows **x64** installer under **.NET Desktop Runtime**. Skip this step if you already have it. [See the ZIP alternative](docs/advanced.md#run-lite-without-installing-net-system-wide).
-2. Download the [Lite ZIP and its SHA-256 file](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.1). This beta is unsigned. In PowerShell, run the command below in your download folder and compare the hash with the `.sha256` file.
+2. Download the [Lite ZIP and its SHA-256 file](https://github.com/jorgeneira/MythLoader/releases/tag/v0.1.0-beta.2). This beta is unsigned. In PowerShell, run the command below in your download folder and compare the hash with the `.sha256` file.
 
    ~~~powershell
    Get-FileHash .\MythLoader-win-x64-lite.zip -Algorithm SHA256
@@ -44,18 +44,20 @@ In [nine tests on one PC](docs/diagnostics.md#startup-test-results), Retold reac
 1. Leave your mods enabled in Retold and close the game.
 2. Open `MythLoader.exe`. Choose **English** or **Español** and check the suggested player folder. If needed, use **Choose folder** to select the `mods` folder containing `myth-mod-status.json`.
 3. Select your active model mods and click **Test preload**. Resolve any errors before continuing.
-4. Name your profile, set the hold to **90 seconds** and click **Save profile**.
-5. Click **Start Retold** and let the countdown finish. Complete Xbox sign-in if prompted. Use **Create desktop shortcut** for future launches.
+4. Choose **Xbox PC**, **Steam** or **Manual** under **Launch method**. Name the profile, set the hold to **90 seconds** and click **Save profile**.
+5. For **Xbox PC** or **Steam**, click **Start Retold** once and check your launcher for prompts. For **Manual**, click **Preload & wait** and open the game yourself when **Start Retold now** appears.
 
-**Test preload** checks that the files are readable and closes them immediately. Use **Start Retold** or the profile shortcut to keep them open while the game loads.
+Leave the countdown running while Retold loads. **Test preload** only checks readability and closes the files immediately. Use **Create desktop shortcut** for future launches.
+
+Upgrading from beta 1? Existing profiles keep Xbox PC. Use **+ New** for a separate Steam or Manual profile. Recreate shortcuts if you moved the executable.
 
 ![MythLoader profile editor with three active example mods](docs/screenshots/profiles.png)
 
-[View the editor in Spanish](docs/screenshots/profiles-es.png) · [See the launch countdown](docs/advanced.md#follow-the-launch) · [Beta 1 setup guide](https://github.com/jorgeneira/MythLoader/blob/v0.1.0-beta.1/release/START-HERE.md)
+[View the editor in Spanish](docs/screenshots/profiles-es.png) · [See the launch countdown](docs/advanced.md#follow-the-launch) · [Quick setup guide](release/START-HERE.md)
 
 ## FAQ
 
-**Why is a mod missing or marked for review?** Check the player folder and click **Refresh**. MythLoader looks for local and subscribed mods with an [additive model manifest](docs/advanced.md#supported-input-and-limits). Hover over a flagged mod for details.
+**Why is a mod missing or marked for review?** Check the player folder and click **Refresh**. MythLoader looks for local and subscribed mods with an [additive model manifest](docs/advanced.md#supported-input-and-limits). Missing entries in a saved profile appear in a separate warning. Hover over the warning for details, then restore the mods or save a revised selection.
 
 **Does unchecking a mod disable it?** No. It only skips preloading. Change which mods are active in Retold’s mod manager.
 

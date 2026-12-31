@@ -2,7 +2,7 @@
 
 [Back to the player guide](../README.md) · [Test results](#startup-test-results) · [Command-line reference](advanced.md)
 
-Use `diagnose` to compare startup with and without preloading on Xbox PC. The beta 2 preview can also request Steam. It rejects Manual profiles because the user controls launch timing. Each run requests one launch and checks the game log. For ordinary play, use **Start Retold** or your desktop shortcut. To check that files are readable with the game closed, use **Test preload**.
+Use `diagnose` to compare startup with and without preloading on Xbox PC. Beta 2 can also request a Steam launch. It rejects Manual profiles because the user controls launch timing. Each run requests one launch and checks the game log. For ordinary play, use **Start Retold** or your desktop shortcut. To check that files are readable with the game closed, use **Test preload**.
 
 ## Before you start
 
