@@ -128,11 +128,13 @@ public sealed class ProfileTests : IDisposable
     [Fact]
     public async Task WindowsShortcutsResolveDifferentProfilesThroughOneExecutable()
     {
-        // Exercise Windows shell links and the actual WPF startup flow. Keep Xbox
+        // Exercise Windows shell links and the actual WPF startup flow. Keep store
         // activation replaced by a fake so that the test never starts a game.
         using var other = new SyntheticMod();
         other.Declare("Units/Body.tmm");
-        var second = PreloadProfile.Create("Second profile", 0, [Id]);
+        var second = PreloadProfile.Create("Second profile", 0, [Id], LaunchTarget.Steam);
+        var manual = PreloadProfile.Create("Manual profile", 1, [Id], LaunchTarget.Manual);
+        store.Save(manual, other.Mods);
         store.Save(second, other.Mods);
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -141,7 +143,7 @@ public sealed class ProfileTests : IDisposable
             {
                 string executable = Path.Combine(AppContext.BaseDirectory, "MythLoader.exe");
                 Assert.True(File.Exists(executable));
-                foreach (var pick in new[] { profile, second })
+                foreach (var pick in new[] { profile, second, manual })
                 {
                     var path = DesktopShortcut.Create(pick, directory, executable);
                     Assert.Throws<IOException>(() => DesktopShortcut.Create(pick, directory, executable));
@@ -176,6 +178,8 @@ public sealed class ProfileTests : IDisposable
                     Assert.False(window.IsVisible, window.Status.Text);
                     Assert.True(window.Shortcut.IsEnabled);
                     Assert.Equal(pick == profile ? 1 : 2, launcher.Calls);
+                    Assert.Equal(pick == profile ? LaunchTarget.Xbox : LaunchTarget.Steam, launcher.LastTarget);
+                    Assert.Equal(pick.Target, window.PlatformPicker.SelectedValue);
                     mod.AssertReleased();
                     other.AssertReleased();
                 }
@@ -205,10 +209,12 @@ public sealed class ProfileTests : IDisposable
     private sealed class FakeLauncher : IGameLauncher
     {
         public int Calls { get; private set; }
+        public string? LastTarget { get; private set; }
         public Action? OnLaunch { get; set; }
         public bool IsRunning => false;
-        public Task LaunchAsync(CancellationToken token)
+        public Task LaunchAsync(string target, CancellationToken token)
         {
+            LastTarget = target;
             OnLaunch?.Invoke();
             Calls++;
             return Task.CompletedTask;

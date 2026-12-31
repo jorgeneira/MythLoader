@@ -1,6 +1,14 @@
 # MythLoader change history
 
-## 0.1.0-beta.1 (unreleased)
+## 0.1.0-beta.2 (private preview)
+
+- Refresh lists only installed model mods. Missing profile entries are reported separately and stay saved until you confirm a change.
+- Choose Xbox PC, Steam or Manual for each profile. New profiles suggest Manual when both stores or neither store are detected.
+- Request Retold through Steam after preloading, or use the Manual countdown to open the game yourself. Automatic Steam startup still needs verification on a Steam installation.
+- Keep existing Xbox profiles and shortcuts. Check both game processes before starting and show store-specific errors. Explain the model manifest filter in the editor.
+- Use `launch --target` after the mod identifiers and before the hold option. Saved launches and shortcuts use the profile's launch method. Diagnostics report the automatic target.
+
+## 0.1.0-beta.1 (2026-12-22)
 
 The first Windows x64 preview targets the Xbox PC edition of Age of Mythology: Retold.
 

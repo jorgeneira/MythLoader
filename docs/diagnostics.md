@@ -2,13 +2,15 @@
 
 [Back to the player guide](../README.md) · [Test results](#startup-test-results) · [Command-line reference](advanced.md)
 
-Use `diagnose` to compare startup with and without preloading on Xbox PC. Each run starts Retold once and checks the game log. For ordinary play, use **Start Retold** or your desktop shortcut. To check that files are readable with the game closed, use **Test preload**.
+Use `diagnose` to compare startup with and without preloading on Xbox PC. The beta 2 preview can also request Steam. It rejects Manual profiles because the user controls launch timing. Each run requests one launch and checks the game log. For ordinary play, use **Start Retold** or your desktop shortcut. To check that files are readable with the game closed, use **Test preload**.
 
 ## Before you start
 
-1. [Save a profile](../README.md#get-started) in MythLoader and close Retold. Keep the same game build, mod versions, enabled mods, load order and Xbox PC entry throughout the comparison.
+1. [Save a profile](../README.md#get-started) in MythLoader and close Retold. Keep the same game build, mod versions, enabled mods, load order and launch method throughout the comparison.
 2. Copy `%USERPROFILE%\Games\Age of Mythology Retold\temp\Logs\MythLog.txt` somewhere private before each launch. Retold can overwrite it. Keep full logs and account details private.
 3. Pick one [launch mode](#launch-modes). A diagnostic can reproduce the crash. If you see an assertion, record the message and stop that attempt. Avoid **Ignore** and repeated retries. Close Retold fully before changing modes.
+
+Beta 2 adds `Target` to the report. Keep Steam and Xbox results separate. A Steam request alone cannot confirm menu arrival. If the expected log or matching checksums are unavailable, the result may be inconclusive.
 
 ## Launch modes
 

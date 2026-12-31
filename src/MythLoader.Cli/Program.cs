@@ -20,11 +20,12 @@ internal static class Program
           MythLoader preload-only <mod-folder> [--hold-seconds 0-180]
           MythLoader list-mods <mods-directory>
           MythLoader check-mod <mods-directory> <identifier>
-          MythLoader launch <mods-directory> <identifier> [<identifier> ...] [--hold-seconds 0-180]
+          MythLoader launch <mods-directory> <identifier> [<identifier> ...] [--target xbox-pc|steam|manual] [--hold-seconds 0-180]
 
         Offline commands take a mod folder containing intermediate/modelcache.
         Choose identifiers from list-mods, e.g. local/MyMod or subscribed/123_MyMod.
         Test commands never start Retold. No command changes mod settings.
+        Standalone launch defaults to xbox-pc. Saved profiles use their selected target. Manual requires a positive hold.
         Default hold is 90 seconds. Zero still reads all files. Ctrl+C cancels.
         """;
 
@@ -32,9 +33,9 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args.Length == 0)
-            return DesktopApp.Run(new XboxPcLauncher(), null);
+            return DesktopApp.Run(new WindowsGameLauncher(), null);
         if (args is ["--profile", var value] && Guid.TryParseExact(value, "D", out var id))
-            return DesktopApp.Run(new XboxPcLauncher(), id);
+            return DesktopApp.Run(new WindowsGameLauncher(), id);
 
         using var cancellation = new CancellationTokenSource();
         ConsoleCancelEventHandler cancel = (_, e) =>
@@ -56,6 +57,7 @@ internal static class Program
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken token,
         IGameLauncher? launcher = null, ProfileStore? store = null)
     {
+        string target = LaunchTarget.Xbox;
         try
         {
             if (args is ["--version"])
@@ -79,7 +81,7 @@ internal static class Program
                 Guid.TryParseExact(keyId, "D", out var diagnosticId))
             {
                 return await Diagnostics.RunAsync(store ?? ProfileStore.Default, diagnosticId,
-                    Enum.Parse<LaunchMode>(args[2], ignoreCase: true), launcher ?? new XboxPcLauncher(), output, token);
+                    Enum.Parse<LaunchMode>(args[2], ignoreCase: true), launcher ?? new WindowsGameLauncher(), output, token);
             }
             if (args is ["test-profile" or "launch-profile", var valueId] && Guid.TryParseExact(valueId, "D", out var id))
             {
@@ -95,6 +97,7 @@ internal static class Program
                     output.WriteLine($"Test passed: {test.FileCount} files, {test.BytesRead} bytes read. Released all files.");
                     return 0;
                 }
+                target = profile.Target;
                 args = ["launch", location, .. profile.Mods, "--hold-seconds", profile.HoldSeconds.ToString(CultureInfo.InvariantCulture)];
             }
             if (args is ["dry-run", var modFolder])
@@ -130,6 +133,11 @@ internal static class Program
                 if (end < 0)
                     end = args.Length;
                 var options = args[end..];
+                if (launch && options is ["--target", var requested, ..] && LaunchTarget.IsSupported(requested))
+                {
+                    target = requested;
+                    options = options[2..];
+                }
                 if (options.Length != 0 && (options is not ["--hold-seconds", var value] ||
                     !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out hold) ||
                     hold > Preloader.MaxHoldSeconds))
@@ -142,14 +150,19 @@ internal static class Program
                 {
                     output.WriteLine($"Ready (assisted): {result.FileCount} files, {result.BytesRead} bytes read, hold {result.HoldSeconds} s.");
                     if (launch)
-                        output.WriteLine("Windows accepted the Retold request. Complete Xbox sign-in if prompted. Menu arrival is unverified.");
+                        output.WriteLine(target switch
+                        {
+                            LaunchTarget.Manual => "Start Retold now. Keep this window open until the main menu.",
+                            LaunchTarget.Steam => "Steam launch requested. Menu arrival is unverified.",
+                            _ => "Windows accepted the Retold request. Complete Xbox sign-in if prompted. Menu arrival is unverified."
+                        });
                     output.Flush();
                 }
 
                 if (launch)
                 {
                     WarnAboutOthers(new ModSelection(args[1], args[2..end]), output, token);
-                    await new GameLaunch(launcher ?? new XboxPcLauncher()).StartAsync(args[1], args[2..end], hold, Report, token);
+                    await new GameLaunch(launcher ?? new WindowsGameLauncher(), target).StartAsync(args[1], args[2..end], hold, Report, token);
                 }
                 else
                     await new Preloader().PreloadAsync(args[1], hold, Report, token);
@@ -162,7 +175,7 @@ internal static class Program
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            error.WriteLine(args is ["launch", ..] ? "Cancelled. A pending Xbox request may still open Retold." : "Cancelled.");
+            error.WriteLine(args is ["launch", ..] && target != LaunchTarget.Manual ? "Cancelled. A pending request may still open Retold." : "Cancelled.");
             return 130;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException

@@ -16,10 +16,12 @@ public sealed class DiagnosticTests
 
     private sealed class Probe(Action check) : IGameLauncher
     {
+        public string? LastTarget { get; private set; }
         public int Requests { get; private set; }
         public bool IsRunning => false;
-        public Task LaunchAsync(CancellationToken token)
+        public Task LaunchAsync(string target, CancellationToken token)
         {
+            LastTarget = target;
             Requests++;
             check();
             return Task.CompletedTask;
@@ -92,7 +94,7 @@ public sealed class DiagnosticTests
         using var mod = new SyntheticMod();
         File.WriteAllText(mod.Status, $$"""[{"Path":"local/Example Mod","Enabled":true,"InstallCRC":{{installed}}}]""");
         var store = new ProfileStore(Path.Combine(mod.Mods, "settings"));
-        var profile = PreloadProfile.Create("Secret name", 90, ["local/Example Mod"]);
+        var profile = PreloadProfile.Create("Secret name", 90, ["local/Example Mod"], LaunchTarget.Steam);
         store.Save(profile, mod.Mods);
         var log = Path.Combine(mod.Mods, "synthetic.txt");
         var fake = new Probe(() => File.WriteAllText(log, "File 'MythLog.txt' opened at " +
@@ -105,6 +107,8 @@ public sealed class DiagnosticTests
         Assert.DoesNotContain("Private title", json);
         Assert.DoesNotContain("Example Mod", json);
         using var report = JsonDocument.Parse(json);
+        Assert.Equal(LaunchTarget.Steam, fake.LastTarget);
+        Assert.Equal(LaunchTarget.Steam, report.RootElement.GetProperty("Target").GetString());
         Assert.Equal(0, report.RootElement.GetProperty("Preload").GetProperty("HoldSeconds").GetInt32());
     }
 }

@@ -23,4 +23,4 @@ Before distributing the self-contained ZIP, review the applicable Microsoft term
 
 ## Outside the package
 
-The test runner, xUnit, development SDK binaries, toolkit, player settings, raw logs and all game and mod assets are excluded. Windows Shell and Xbox PC activation use services already present on the player's machine. This is an independent utility. The included JSON uses invented folder identifiers.
+The test runner, xUnit, development SDK binaries, toolkit, player settings, raw logs and all game and mod assets are excluded. Windows Shell and Xbox PC activation use services already present on the player's machine. The Steam option asks Windows to open a fixed Steam URL through the installed client. No Steam software is bundled. This is an independent utility. The included JSON uses invented folder identifiers.

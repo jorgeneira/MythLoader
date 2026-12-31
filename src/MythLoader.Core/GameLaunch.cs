@@ -3,12 +3,13 @@ namespace MythLoader.Core;
 public interface IGameLauncher
 {
     bool IsRunning { get; }
-    Task LaunchAsync(CancellationToken token);
+    string SuggestedTarget => LaunchTarget.Xbox;
+    Task LaunchAsync(string target, CancellationToken token);
 }
 
 public enum LaunchMode { Baseline, Release, Held }
 
-public sealed class GameLaunch(IGameLauncher launcher)
+public sealed class GameLaunch(IGameLauncher launcher, string target = LaunchTarget.Xbox)
 {
     internal Preloader Loader { get; init; } = new();
     internal TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(30);
@@ -27,6 +28,9 @@ public sealed class GameLaunch(IGameLauncher launcher)
         LaunchMode mode, int holdSeconds, Action<PreloadResult>? onAccepted = null,
         CancellationToken token = default, Action<PreloadProgress>? progress = null)
     {
+        LaunchTarget.Validate(target, holdSeconds);
+        if (target == LaunchTarget.Manual && mode != LaunchMode.Held)
+            throw new InvalidDataException("Manual launch requires held preloading.");
         var selection = new ModSelection(modsFolder, identifiers);
         var folders = RequireActive();
         switch (mode)
@@ -53,16 +57,24 @@ public sealed class GameLaunch(IGameLauncher launcher)
             if (!RequireActive().SequenceEqual(folders, StringComparer.Ordinal))
                 throw new InvalidDataException("The selected mod folder changed during preparation.");
 
+            token.ThrowIfCancellationRequested();
+            if (target == LaunchTarget.Manual)
+            {
+                // The player starts Retold. Keep the same validation, hold and cleanup as an automatic launch.
+                onAccepted?.Invoke(result);
+                return;
+            }
+
             using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
             request.CancelAfter(RequestTimeout);
             try
             {
                 request.Token.ThrowIfCancellationRequested();
-                await launcher.LaunchAsync(request.Token).WaitAsync(request.Token).ConfigureAwait(false);
+                await launcher.LaunchAsync(target, request.Token).WaitAsync(request.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException ex) when (!token.IsCancellationRequested && request.IsCancellationRequested)
             {
-                throw new TimeoutException("Windows activation timed out. Retold may still open. Check Xbox sign-in before trying again.", ex);
+                throw new TimeoutException("Windows activation timed out. Retold may still open. Check before trying again.", ex);
             }
 
             onAccepted?.Invoke(result);

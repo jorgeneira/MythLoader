@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param()
+param([switch]$LiteOnly)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -124,10 +124,19 @@ try {
     $props = [xml](Get-Content -Raw -LiteralPath 'src/Directory.Build.props')
     $appVersion = $props.Project.PropertyGroup.Version
     Invoke-DotNetBuild test MythLoader.slnx -c Release -warnaserror
-    New-MythLoaderPackage $true
+    $names = @('MythLoader-win-x64-lite.zip')
+    if ($LiteOnly) {
+        # Fetch the reviewed license texts on a clean machine without publishing Portable.
+        Invoke-DotNetBuild restore src/MythLoader.Cli -r win-x64 '-p:SelfContained=true'
+    } else {
+        New-MythLoaderPackage $true
+        $names += 'MythLoader-win-x64.zip'
+    }
     New-MythLoaderPackage $false
-    foreach ($name in @('MythLoader-win-x64.zip', 'MythLoader-win-x64-lite.zip')) {
-        $destination = Join-Path $artifacts $name
+    $outputDir = Join-Path $artifacts $appVersion
+    $null = New-Item -ItemType Directory -Path $outputDir -Force
+    foreach ($name in $names) {
+        $destination = Join-Path $outputDir $name
         $source = Join-Path $build $name
         $digest = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
         Copy-Item -LiteralPath $source -Destination $destination -Force

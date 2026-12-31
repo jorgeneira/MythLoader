@@ -17,13 +17,20 @@ $env:DOTNET_ROOT_X64 = (Resolve-Path .\dotnet).Path
 
 This setting applies to that PowerShell session and its child processes. Desktop shortcuts opened from Explorer won't inherit it. For one-click shortcuts, use the [Desktop Runtime installer](../README.md#install-mythloader-lite). When using the ZIPs, update both runtimes manually.
 
+## Launch methods in the beta 2 preview
+
+The [public beta 1](../README.md) launches Xbox PC. The beta 2 preview adds **Steam** and **Manual**. The editor suggests an installed store when it detects just one, or Manual if both or neither are detected. Check the suggested method and the player folder separately. Existing profiles keep their saved choice. Create a new profile and shortcut for Steam or Manual if you still use beta 1.
+
+- **Steam** sends one `steam://run/1934680` request through Windows after preloading. Open Steam and sign in first. A successful request cannot confirm that the game opened.
+- **Manual** keeps the files open for 1–180 seconds. Click **Preload & wait**, then open Retold yourself at **Start Retold now**. The countdown begins immediately after preparation.
+
 ## Follow the launch
 
 The progress window first shows the amount read and the number of completed files. Once Windows accepts the launch request, the countdown shows how long the files will stay open. Complete Xbox sign-in if prompted.
 
 ![The progress window during a simulated launch with 42 files held open](screenshots/progress.png)
 
-**Cancel** stops preparation. If the launch request has already been sent, Retold may still open. **Release files** ends the hold early and leaves Retold alone. The shortcut exits when the hold ends. The editor stays available after a manual launch.
+**Cancel** stops preparation. If the launch request has already been sent, Retold may still open. **Release files** ends the hold early and leaves Retold alone. The shortcut exits when the hold ends. The editor stays available after a launch from the main window.
 
 The screenshot shows a simulated launch.
 
@@ -33,7 +40,7 @@ Yes. Pick a saved profile, edit and save it. The existing shortcut keeps its ori
 
 ### Does the countdown mean the game reached the menu?
 
-No. It measures the hold after Windows accepts the request. If startup fails, keep the current game log private before another attempt. Preloading cannot repair a broken asset. See [startup diagnostics](diagnostics.md) for the optional comparison modes.
+No. It measures the hold after Windows accepts the request or Manual signals readiness. If startup fails, keep the current game log private before another attempt. Preloading cannot repair a broken asset. See [startup diagnostics](diagnostics.md) for the optional comparison modes.
 
 ### Where are my settings and version?
 
@@ -41,9 +48,9 @@ The header and `MythLoader.exe --version` show the application version. Profiles
 
 ## Profile storage and commands
 
-Run `profiles` to find the GUID for a saved profile. Replace the placeholder before running the next commands. The last command starts Retold.
+Run `profiles` to find the GUID for a saved profile. Replace the placeholder before running the next commands. The last command runs the saved launch method.
 
-Version 1 JSON profiles in `%LOCALAPPDATA%\MythLoader\profiles` contain an ID, name, fixed `xbox-pc` target, hold time and ordered, source-qualified identifiers. Machine-specific folders are stored separately in `%LOCALAPPDATA%\MythLoader\locations` under the same ID. A shortcut passes only `--profile <id>`. Profiles cannot specify executables, command lines or launch scripts. See the [sample profile](../release/sample-profile.json).
+Version 1 JSON profiles in `%LOCALAPPDATA%\MythLoader\profiles` contain an ID, name, launch target (`xbox-pc` in beta 1, also `steam` or `manual` in beta 2), hold time and ordered, source-qualified identifiers. Machine-specific folders are stored separately in `%LOCALAPPDATA%\MythLoader\locations` under the same ID. A shortcut passes only `--profile <id>`. Profiles cannot specify executables, command lines or launch scripts. See the [sample profile](../release/sample-profile.json).
 
 ~~~powershell
 $loader = '.\MythLoader.exe'
@@ -56,6 +63,8 @@ $id = 'REPLACE-WITH-PRINTED-PROFILE-GUID'
 `test-profile` reads and releases the current files without launching. `launch-profile` uses the same saved selection and duration as the desktop shortcut, printing warnings to the console without an interactive prompt. All launches recheck activation. Assisted launches rediscover the selected manifests and files. Missing files, duplicate selections and conflicting paths stop preparation.
 
 ## Launch with installed mods on Xbox PC
+
+The standalone `launch` command defaults to Xbox PC. For beta 2, use `--target steam` or `--target manual` after all mod identifiers and before `--hold-seconds`. For example, `& $loader launch $mods $id --target manual --hold-seconds 180 | Out-Host` waits for you to open the game.
 
 Choose the intended profile's own `mods` directory, which contains `myth-mod-status.json`. Replace the example profile and identifier below. MythLoader does not choose a profile or switch Xbox accounts.
 
@@ -72,7 +81,7 @@ if ($LASTEXITCODE -eq 0) {
 
 - `list-mods` lists folder identifiers, including mods without model assets. Copy the complete identifier including its source and any workshop ID. Both slash styles work.
 - `check-mod` checks activation only. An active result requires a matching folder and one enabled status entry. An inactive mod is disabled. Unknown means the folder or status is missing, unreadable, unsupported or ambiguous. Both inactive and unknown stop launch. Review the selected profile and in-game mod manager if the result is unexpected.
-- `launch` checks all selected activations and the AoMRT process before preparation and again after reading. It sends one Windows activation request for the registered Xbox PC entry while all files are open. The hold runs during startup. The command refuses an already running game and never launches a different copy or retries.
+- `launch` checks all selected activations and the game processes (`AoMRT` and, in beta 2, `AoMRT_s`) before preparation and again after reading. By default it sends one Windows activation request for the registered Xbox PC entry while all files are open. The hold runs during startup. The command refuses an already running game and never launches a different copy or retries.
 - Complete Xbox sign-in if prompted. A successful command means Windows accepted the request and the hold completed. It does not verify sign-in or arrival at the menu. If the activation request itself takes longer than 30 seconds, MythLoader releases its files and reports a timeout. Windows may still open the game after a timeout or cancellation. Check before launching again.
 
 Activation is read from an array or a `Mods` array in a JSON object, with a limit of 8 MiB and 10,000 records. Each row needs a boolean `Enabled` or `IsEnabled`. A qualified `Path` takes precedence over titles. Without a qualified path, only an unambiguous exact folder name is accepted. Matching ignores case. Use the offline commands below for a manifest preview or a read without starting the game.
@@ -130,9 +139,9 @@ For integration, call `Preloader.DryRun` for a preview and `Preloader.PreloadAsy
 
 ## Local Windows package
 
-Run `pwsh -NoProfile -File ./scripts/package.ps1` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes self-contained and framework-dependent executables in separate directories, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
+Run `pwsh -NoProfile -File ./scripts/package.ps1 -LiteOnly` on Windows with PowerShell 7 and the .NET 10 SDK (tested with 10.0.405). It runs the Release tests, publishes the framework-dependent executable, verifies the reviewed runtime versions and source revision, checks the ZIP entries and hashes, then runs the extracted executable with `--help` and `--version`. A runtime change requires reviewing the license inventory and updating the script.
 
-The script produces two unsigned builds and their matching `.sha256` files under `artifacts`.
+The unsigned Lite ZIP and matching `.sha256` file go under `artifacts/<version>/`. Omit `-LiteOnly` to also build the local self-contained package.
 
 | Package | Windows x64 runtime | Availability |
 | --- | --- | --- |

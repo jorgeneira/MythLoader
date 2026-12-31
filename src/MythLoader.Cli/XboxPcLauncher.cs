@@ -1,28 +1,16 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using MythLoader.Core;
 
 namespace MythLoader.Cli;
 
-internal sealed class XboxPcLauncher : IGameLauncher
+internal static class XboxPcLauncher
 {
-    private const string AppId = "Microsoft.AthensStandardEdition_8wekyb3d8bbwe!Game";
-
-    public bool IsRunning
-    {
-        get
-        {
-            var processes = Process.GetProcessesByName("AoMRT");
-            foreach (var process in processes)
-                process.Dispose();
-            return processes.Length != 0;
-        }
-    }
+    internal const string Family = "Microsoft.AthensStandardEdition_8wekyb3d8bbwe";
+    private const string AppId = Family + "!Game";
 
     // Run the Windows activation request independently of the UI and hold timer.
     // Once dispatched, Windows may finish it even if the caller stops waiting.
-    public Task LaunchAsync(CancellationToken token) => Task.Run(() =>
+    public static Task LaunchAsync(CancellationToken token) => Task.Run(() =>
     {
         try
         {

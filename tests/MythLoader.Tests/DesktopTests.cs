@@ -16,10 +16,13 @@ public sealed class DesktopTests
     private sealed class SimulatedLauncher : IGameLauncher
     {
         public bool IsRunning => false;
+        public string? LastTarget { get; private set; }
+        public string SuggestedTarget => LaunchTarget.Steam;
         public int Calls { get; private set; }
         public TaskCompletionSource Accepted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public Task LaunchAsync(CancellationToken token)
+        public Task LaunchAsync(string target, CancellationToken token)
         {
+            LastTarget = target;
             Calls++;
             return Accepted.Task.WaitAsync(token);
         }
@@ -120,6 +123,150 @@ public sealed class DesktopTests
         {
             using var check = SyntheticMod.Exclusive(file);
         }
+        window.Close();
+    });
+
+    [Fact]
+    public Task SaveSteamProfileThenHoldManuallyWithoutASecondRequest() => OnDesktop(async () =>
+    {
+        using var files = new SyntheticMod();
+        var store = CreateDemo(files.Mods);
+        var id = Assert.Single(store.ListIds());
+        var launcher = new SimulatedLauncher();
+        launcher.Accepted.SetResult();
+        var window = new MainWindow(store, launcher, null)
+        {
+            Width = 930, Height = 710, ShowInTaskbar = false, ShowActivated = false, Opacity = 0
+        };
+        window.Show();
+        await Until(() => window.Test.IsEnabled && window.Editor.IsEnabled && window.ModsList.Items.Count == 4);
+        window.Folder.Text = @"Games\Age of Mythology Retold\Example\mods";
+        Assert.Equal(LaunchTarget.Xbox, window.PlatformPicker.SelectedValue);
+        window.PlatformPicker.SelectedValue = LaunchTarget.Steam;
+        Assert.False(window.Shortcut.IsEnabled);
+        window.Hold.Text = "180";
+        Click(window.Save);
+        await Until(() => window.Shortcut.IsEnabled && window.Editor.IsEnabled);
+        Assert.Equal(LaunchTarget.Steam, store.Load(id).Target);
+        Capture(window, "steam");
+        Click(window.Play);
+        await Until(() => window.Progress?.Stage == PreloadStage.Holding);
+        Assert.False(window.PlatformPicker.IsEnabled);
+        Assert.Equal(LaunchTarget.Steam, launcher.LastTarget);
+        Assert.Contains("Steam", window.Progress!.Hint.Text);
+        Capture(window.Progress, "steam-hold");
+        Click(window.Progress.Stop);
+        await Until(() => window.Progress == null && window.Editor.IsEnabled);
+        window.PlatformPicker.SelectedValue = LaunchTarget.Manual;
+        window.Hold.Text = "0";
+        Assert.False(window.Play.IsEnabled);
+        Assert.False(window.Save.IsEnabled);
+        window.Hold.Text = "180";
+        Assert.Equal("Preload & wait", window.LaunchLabel.Text);
+        Click(window.Save);
+        await Until(() => window.Shortcut.IsEnabled && window.Editor.IsEnabled);
+        Assert.Equal(LaunchTarget.Manual, store.Load(id).Target);
+        Click(window.Play);
+        await Until(() => window.Progress?.Stage == PreloadStage.Holding);
+        Assert.Equal("Start Retold now", window.Progress!.Phase.Text);
+        Capture(window.Progress, "manual");
+        Click(window.Progress.Stop);
+        await Until(() => window.Progress == null && window.Editor.IsEnabled);
+        Assert.Equal(1, launcher.Calls);
+        window.LanguagePicker.SelectedValue = "es";
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal("Precargar y esperar", window.LaunchLabel.Text);
+        Capture(window, "manual-es");
+        window.Close();
+    });
+
+    [Fact]
+    public Task RefreshShowsOnlyInstalledModsAndRestoresProfileAfterReinstall() => OnDesktop(async () =>
+    {
+        using var files = new SyntheticMod();
+        var store = CreateDemo(files.Mods);
+        var profile = store.Load(Assert.Single(store.ListIds()));
+        var root = store.GetLocation(profile.Id);
+        var launcher = new SimulatedLauncher();
+        var window = new MainWindow(store, launcher, null)
+        {
+            ShowInTaskbar = false, ShowActivated = false, Opacity = 0
+        };
+        window.Show();
+        await Until(() => window.Editor.IsEnabled && window.ModsList.Items.Count == 4);
+
+        // Keep the original game status file. Its entries may outlive installed folders.
+        var sources = new[] { "local", "subscribed" };
+        foreach (string source in sources)
+            Directory.Move(Path.Combine(root, source), Path.Combine(files.Mods, source + "-offline"));
+        Click(window.Refresh);
+        await Until(() => window.Editor.IsEnabled);
+        Assert.Empty(window.ModsList.Items.Cast<object>());
+        Assert.Equal("0", window.SelectedCount.Text);
+        Assert.Equal("0", window.FileCount.Text);
+        Assert.Equal(MainWindow.FormatSize(0), window.TotalSize.Text);
+        Assert.False(window.Save.IsEnabled);
+        Assert.False(window.All.IsEnabled);
+        Assert.False(window.Play.IsEnabled);
+        Assert.False(window.Test.IsEnabled);
+        Assert.False(window.Shortcut.IsEnabled);
+        Assert.Contains("3", window.Status.Text);
+        Assert.Contains("No mods", window.Empty.Text);
+        window.LanguagePicker.SelectedValue = "es";
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Contains("No se encontraron", window.Empty.Text);
+        Assert.Contains("3", window.Status.Text);
+        window.Folder.Text = @"Games\Age of Mythology Retold\Example\mods";
+        Capture(window, "empty-profile-es");
+
+        Directory.Move(Path.Combine(files.Mods, "local-offline"), Path.Combine(root, "local"));
+        Click(window.Refresh);
+        await Until(() => window.Editor.IsEnabled);
+        Assert.Equal(2, window.ModsList.Items.Count);
+        Assert.Equal("1", window.SelectedCount.Text);
+        Assert.Equal("14", window.FileCount.Text);
+        Assert.True(window.Save.IsEnabled);
+        Assert.False(window.Play.IsEnabled);
+        Assert.False(window.Shortcut.IsEnabled);
+        Assert.Contains("2", window.Status.Text);
+        Assert.Contains(profile.Mods[0], window.Status.ToolTip.ToString());
+
+        Directory.Move(Path.Combine(files.Mods, "subscribed-offline"), Path.Combine(root, "subscribed"));
+        Click(window.Refresh);
+        await Until(() => window.Editor.IsEnabled);
+        Assert.Equal(4, window.ModsList.Items.Count);
+        Assert.Equal("3", window.SelectedCount.Text);
+        Assert.Equal("42", window.FileCount.Text);
+        Assert.True(window.Play.IsEnabled);
+        Assert.True(window.Shortcut.IsEnabled);
+        Assert.Equal(profile.Mods, store.Load(profile.Id).Mods);
+        Assert.Equal(0, launcher.Calls);
+        window.Close();
+    });
+
+    [Fact]
+    public Task ShortcutWithMissingManifestShowsOnlyRemainingModsAndDoesNotLaunch() => OnDesktop(async () =>
+    {
+        using var files = new SyntheticMod();
+        var store = CreateDemo(files.Mods);
+        var profile = store.Load(Assert.Single(store.ListIds()));
+        File.Delete(Path.Combine(store.GetLocation(profile.Id), profile.Mods[0],
+            "intermediate", "modelcache", "modelManifest_mods.xml"));
+        var launcher = new SimulatedLauncher();
+        var window = new MainWindow(store, launcher, profile.Id)
+        {
+            ShowInTaskbar = false, ShowActivated = false, Opacity = 0
+        };
+        window.Show();
+        await Until(() => window.Editor.IsEnabled && window.ModsList.Items.Count > 0);
+        Assert.Equal(3, window.ModsList.Items.Count);
+        Assert.Equal("2", window.SelectedCount.Text);
+        Assert.Contains("1", window.Status.Text);
+        Assert.False(window.Play.IsEnabled);
+        Assert.False(window.Shortcut.IsEnabled);
+        Assert.Null(window.Progress);
+        Assert.Equal(0, launcher.Calls);
+        Assert.Equal(profile.Mods, store.Load(profile.Id).Mods);
         window.Close();
     });
 

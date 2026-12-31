@@ -5,18 +5,17 @@ namespace MythLoader.Core;
 
 public sealed record PreloadProfile(int Version, Guid Id, string Name, string Target, int HoldSeconds, string[] Mods)
 {
-    public static PreloadProfile Create(string name, int holdSeconds, string[] mods) =>
-        new(1, Guid.NewGuid(), name.Trim(), "xbox-pc", holdSeconds, mods);
+    public static PreloadProfile Create(string name, int holdSeconds, string[] mods, string target = LaunchTarget.Xbox) =>
+        new(1, Guid.NewGuid(), name.Trim(), target, holdSeconds, mods);
 
     internal void Validate(Guid expectedId)
     {
-        if (Version != 1 || Target != "xbox-pc" || Id == Guid.Empty || Id != expectedId)
-            throw new InvalidDataException("Unsupported profile version, launch target or identifier.");
+        if (Version != 1 || Id == Guid.Empty || Id != expectedId)
+            throw new InvalidDataException("Unsupported profile version or identifier.");
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 64 || Name.Trim() != Name ||
             Name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || Name.EndsWith('.'))
             throw new InvalidDataException("Enter a profile name of 1–64 characters without file name delimiters.");
-        if (HoldSeconds is < 0 or > Preloader.MaxHoldSeconds)
-            throw new InvalidDataException("Hold time must be 0–180 seconds.");
+        LaunchTarget.Validate(Target, HoldSeconds);
         ModSelection.Validate(Mods);
     }
 }

@@ -51,7 +51,7 @@ In [nine tests on one PC](docs/diagnostics.md#startup-test-results), Retold reac
 
 ![MythLoader profile editor with three active example mods](docs/screenshots/profiles.png)
 
-[View the editor in Spanish](docs/screenshots/profiles-es.png) · [See the launch countdown](docs/advanced.md#follow-the-launch) · [Quick setup guide](release/START-HERE.md)
+[View the editor in Spanish](docs/screenshots/profiles-es.png) · [See the launch countdown](docs/advanced.md#follow-the-launch) · [Beta 1 setup guide](https://github.com/jorgeneira/MythLoader/blob/v0.1.0-beta.1/release/START-HERE.md)
 
 ## FAQ
 

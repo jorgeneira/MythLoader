@@ -18,10 +18,15 @@ public partial class MainWindow : Window
     private PreloadProfile? current;
     private string root = "";
     private List<ModRow> rows = [];
+    // Keep the intended selection across refreshes, even while a mod is uninstalled.
+    private string[]? requested;
+    private string[] missing = [];
     private CancellationTokenSource? operation;
     private bool updating = true;
     private bool closeAfterCancel;
     private bool dirty;
+    private string Target => (string)PlatformPicker.SelectedValue;
+    private bool Manual => Target == LaunchTarget.Manual;
 
     internal MainWindow(ProfileStore store, IGameLauncher launcher, Guid? startup)
     {
@@ -31,6 +36,7 @@ public partial class MainWindow : Window
         text = UiText.Load(store);
         InitializeComponent();
         DataContext = text;
+        PlatformPicker.SelectedValue = LaunchTarget.Manual;
         LanguagePicker.SelectedValue = text.Code;
         Loaded += Initialize;
         Closing += OnClosing;
@@ -73,7 +79,7 @@ public partial class MainWindow : Window
             if (startup is Guid id)
             {
                 await LoadProfile(store.Load(id));
-                if (!closeAfterCancel)
+                if (!closeAfterCancel && missing.Length == 0)
                     await RunPreload(true, true);
             }
             else if (Profiles.Items.Count == 1)
@@ -119,10 +125,14 @@ public partial class MainWindow : Window
         return invalid;
     }
 
-    private async Task LoadProfile(PreloadProfile? profile)
+    private async Task LoadProfile(PreloadProfile? profile, bool keepTarget = false)
     {
         updating = true;
         current = profile;
+        requested = profile?.Mods;
+        missing = [];
+        if (!keepTarget)
+            PlatformPicker.SelectedValue = profile?.Target ?? launcher.SuggestedTarget;
         ProfileName.Text = profile?.Name ?? (Profiles.Items.Count == 0 ? text.MyMods : "");
         Hold.Text = (profile?.HoldSeconds ?? Preloader.DefaultHoldSeconds).ToString(CultureInfo.InvariantCulture);
         Profiles.SelectedItem = Profiles.Items.Cast<PreloadProfile>().FirstOrDefault(p => p.Id == profile?.Id);
@@ -134,10 +144,10 @@ public partial class MainWindow : Window
             root = "";
             root = store.GetLocation(profile.Id);
         }
-        await Scan(profile?.Mods);
+        await Scan();
     }
 
-    private async Task Scan(string[]? selection)
+    private async Task Scan()
     {
         Folder.Text = root.Length == 0 ? text.Folder :
             Path.GetRelativePath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), root);
@@ -151,7 +161,11 @@ public partial class MainWindow : Window
         var token = BeginOperation(text.Scanning);
         try
         {
-            rows = await Task.Run(() => Discover(root, selection, token), token);
+            rows = await Task.Run(() => Discover(root, requested, token), token);
+            requested ??= Selection();
+            missing = current == null ? [] : requested.Select(id => id.Replace('\\', '/'))
+                .Intersect(current.Mods.Select(id => id.Replace('\\', '/')), StringComparer.OrdinalIgnoreCase)
+                .Except(rows.Select(row => row.Id), StringComparer.OrdinalIgnoreCase).ToArray();
             ModsList.ItemsSource = rows;
             Empty.Text = rows.Count > 0 ? "" : text.Empty;
             UpdateSummary();
@@ -167,7 +181,7 @@ public partial class MainWindow : Window
         foreach (var id in InstalledMod.ListFolders(directory, token))
         {
             string folder = Path.Combine(directory, id);
-            if (!ModSelection.HasManifest(folder) && !selected.Contains(id))
+            if (!ModSelection.HasManifest(folder))
                 continue;
             var mod = InstalledMod.Inspect(directory, id, token);
             try
@@ -180,8 +194,6 @@ public partial class MainWindow : Window
                 result.Add(new ModRow(text, id, mod, 0, 0, ex.Message));
             }
         }
-        foreach (var missing in selected.Except(result.Select(m => m.Id), StringComparer.OrdinalIgnoreCase))
-            result.Add(new ModRow(text, missing, new InstalledMod(Activation.Unknown, ""), 0, 0, ""));
         foreach (var row in result)
             row.Selected = selection == null ? row.Available : selected.Contains(row.Id);
         int Position(ModRow row)
@@ -198,6 +210,8 @@ public partial class MainWindow : Window
     {
         if (updating)
             return;
+        LaunchLabel.Text = Manual ? text.ManualStart : text.Launch;
+        SecondsHint.Text = Manual ? text.ManualSeconds : text.Seconds;
         var chosen = rows.Where(m => m.Selected).ToList();
         SelectedCount.Text = chosen.Count.ToString();
         FileCount.Text = chosen.Sum(m => m.Count).ToString();
@@ -206,30 +220,36 @@ public partial class MainWindow : Window
         All.IsEnabled = rows.Count != 0;
         var stale = chosen.FirstOrDefault(m => !m.Available);
         bool valid = chosen.Count > 0 && stale == null && root.Length > 0 && ReadHold(out _);
-        Test.IsEnabled = Play.IsEnabled = valid;
+        bool complete = missing.Length == 0;
+        Test.IsEnabled = Play.IsEnabled = valid && complete;
         // Editor is disabled during scans and saves, so child IsEnabled values
         // may still be coerced to false when the operation finishes.
         bool canSave = valid && !string.IsNullOrWhiteSpace(ProfileName.Text);
         Save.IsEnabled = canSave;
-        Shortcut.IsEnabled = canSave && current != null && !dirty;
+        Shortcut.IsEnabled = canSave && complete && current != null && !dirty;
         if (stale != null)
             Notice($"{text.Review} {stale.Title}. {stale.Detail}", true);
         else if (!ReadHold(out _))
-            Notice(text.BadHold, true);
+            Notice(Manual ? text.ManualHold : text.BadHold, true);
+        else if (!complete)
+        {
+            Notice(text.MissingMods(missing.Length, canSave), true);
+            Status.ToolTip = string.Join(Environment.NewLine, missing);
+        }
         else if (chosen.Count == 0)
-            Notice(text.Select);
+            Notice(rows.Count > 0 ? text.Select : root.Length == 0 ? text.Choose : text.Empty);
         else
         {
             var omitted = rows.Where(m => !m.Selected && m.Mod.State == Activation.Active).Select(m => m.Title).ToArray();
             if (omitted.Length > 0)
                 Notice(text.Omitted + " — " + string.Join(", ", omitted), true);
             else
-                Notice(text.Ready);
+                Notice(Manual ? text.ManualReady : text.Ready);
         }
     }
 
     private bool ReadHold(out int seconds) => int.TryParse(Hold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out seconds)
-        && seconds <= Preloader.MaxHoldSeconds;
+        && seconds <= Preloader.MaxHoldSeconds && (!Manual || seconds > 0);
 
     private void Notice(string message, bool warning = false)
     {
@@ -256,7 +276,7 @@ public partial class MainWindow : Window
     private CancellationToken BeginOperation(string text)
     {
         operation = new CancellationTokenSource();
-        Editor.IsEnabled = LanguagePicker.IsEnabled = false;
+        Editor.IsEnabled = PlatformPicker.IsEnabled = LanguagePicker.IsEnabled = false;
         Play.Visibility = Test.Visibility = Visibility.Collapsed;
         Cancel.Visibility = Visibility.Visible;
         Notice(text);
@@ -267,7 +287,7 @@ public partial class MainWindow : Window
     {
         operation?.Dispose();
         operation = null;
-        Editor.IsEnabled = LanguagePicker.IsEnabled = true;
+        Editor.IsEnabled = PlatformPicker.IsEnabled = LanguagePicker.IsEnabled = true;
         Play.Visibility = Test.Visibility = Visibility.Visible;
         Cancel.Visibility = Visibility.Collapsed;
         if (closeAfterCancel)
@@ -277,7 +297,9 @@ public partial class MainWindow : Window
     private async Task RunPreload(bool launch, bool fromShortcut = false)
     {
         if (!ReadHold(out int hold))
-            throw new InvalidDataException(text.BadHold);
+            throw new InvalidDataException(Manual ? text.ManualHold : text.BadHold);
+        var target = fromShortcut ? current!.Target : Target;
+        bool manual = target == LaunchTarget.Manual;
         var ids = fromShortcut ? current!.Mods : Selection();
         var selection = new ModSelection(root, ids);
         var token = BeginOperation(text.Checking);
@@ -296,7 +318,7 @@ public partial class MainWindow : Window
                 }
             }
 
-            var progress = new ProgressWindow(text, ProfileName.Text.Trim(), launch, operation!.Cancel)
+            var progress = new ProgressWindow(text, ProfileName.Text.Trim(), launch, operation!.Cancel, target)
             {
                 Opacity = Opacity,
                 ShowActivated = ShowActivated,
@@ -319,9 +341,9 @@ public partial class MainWindow : Window
             void Report(PreloadProgress value) => Dispatcher.Invoke(() => progress.Reading(value));
             if (launch)
             {
-                await Task.Run(() => new GameLaunch(launcher).StartAsync(root, ids, hold,
+                await Task.Run(() => new GameLaunch(launcher, target).StartAsync(root, ids, hold,
                     result => Dispatcher.Invoke(() => progress.Accepted(result)), token, Report), token);
-                Notice(text.Accepted);
+                Notice(manual ? text.ManualDone : text.Accepted);
             }
             else
             {
@@ -332,7 +354,7 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) when (Progress?.Stage == PreloadStage.Holding)
         {
-            Notice(text.Accepted);
+            Notice(manual ? text.ManualDone : text.Accepted);
             completed = true;
         }
         catch (OperationCanceledException) when (Progress?.Stage == PreloadStage.Requesting)
@@ -356,7 +378,10 @@ public partial class MainWindow : Window
     {
         if (!ReadHold(out int hold))
             return;
-        var profile = PreloadProfile.Create(ProfileName.Text, hold, Selection());
+        if (current != null && missing.Length > 0 && MessageBox.Show(this, text.ConfirmRemoval(missing),
+            "MythLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        var profile = PreloadProfile.Create(ProfileName.Text, hold, Selection(), Target);
         if (current != null)
             profile = profile with { Id = current.Id };
         BeginOperation(text.Saving);
@@ -365,6 +390,8 @@ public partial class MainWindow : Window
         {
             await Task.Run(() => store.Save(profile, root, current != null));
             current = profile;
+            requested = profile.Mods;
+            missing = [];
             dirty = false;
             PopulateProfiles();
             Profiles.IsEnabled = true;
@@ -396,7 +423,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true || !DiscardEdits())
             return;
         root = dialog.FolderName;
-        try { await LoadProfile(null); }
+        try { await LoadProfile(null, keepTarget: true); }
         catch (Exception ex) { ShowError(ex); }
     }
 
@@ -428,7 +455,7 @@ public partial class MainWindow : Window
 
     private async void RefreshClick(object sender, RoutedEventArgs e)
     {
-        try { await Scan(Selection()); }
+        try { await Scan(); }
         catch (Exception ex) { ShowError(ex); }
     }
 
@@ -449,7 +476,7 @@ public partial class MainWindow : Window
         foreach (var row in rows)
             row.Selected = All.IsChecked == true && row.Available;
         ModsList.Items.Refresh();
-        Changed();
+        SelectionEdited();
     }
 
     private void Changed()
@@ -460,13 +487,21 @@ public partial class MainWindow : Window
         UpdateSummary();
     }
 
+    private void PlatformChanged(object sender, SelectionChangedEventArgs e) => Changed();
     private void FieldChanged(object sender, TextChangedEventArgs e) => Changed();
     private void ModClick(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { DataContext: ModRow { Available: false } })
             ModsList.Items.Refresh();
+        SelectionEdited();
+    }
+
+    private void SelectionEdited()
+    {
+        requested = [.. Selection(), .. missing];
         Changed();
     }
+
     private void CancelClick(object sender, RoutedEventArgs e) => operation?.Cancel();
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -491,7 +526,6 @@ public partial class MainWindow : Window
         public bool CanToggle => Available || Selected;
         public string Detail => Error switch
         {
-            "" => Text.Missing,
             not null => Error,
             _ when Mod.State == Activation.Unknown => Mod.Message,
             _ => $"{Title} · {State}"

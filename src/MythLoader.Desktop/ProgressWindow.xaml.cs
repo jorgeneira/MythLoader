@@ -12,21 +12,23 @@ public partial class ProgressWindow : Window
     private readonly UiText text;
     private readonly Action cancel;
     private readonly bool launch;
+    private readonly string target;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly Stopwatch elapsed = new();
     private bool finished;
     internal PreloadStage Stage { get; private set; }
 
-    internal ProgressWindow(UiText text, string profile, bool launch, Action cancel)
+    internal ProgressWindow(UiText text, string profile, bool launch, Action cancel, string target = LaunchTarget.Xbox)
     {
         this.text = text;
         this.launch = launch;
+        this.target = target;
         this.cancel = cancel;
         InitializeComponent();
         DataContext = text;
         Profile.Text = profile;
         Phase.Text = text.Checking;
-        Hint.Text = launch ? text.ReadHint : text.TestOnly;
+        Hint.Text = !launch ? text.TestOnly : target == LaunchTarget.Manual ? text.ManualRead : text.ReadHint;
         Closing += (_, e) =>
         {
             if (finished)
@@ -43,7 +45,7 @@ public partial class ProgressWindow : Window
         Bar.Value = value.TotalBytes > 0 ? (double)value.BytesRead / value.TotalBytes : 0;
         Bar.IsIndeterminate = false;
         Phase.Text = text.Reading;
-        if (launch && value.CompletedFiles == value.TotalFiles)
+        if (launch && target != LaunchTarget.Manual && value.CompletedFiles == value.TotalFiles)
         {
             Stage = PreloadStage.Requesting;
             Phase.Text = text.Requesting;
@@ -54,8 +56,13 @@ public partial class ProgressWindow : Window
     internal void Accepted(PreloadResult result)
     {
         Stage = PreloadStage.Holding;
-        Phase.Text = text.Holding;
-        Hint.Text = text.HeldHint;
+        Phase.Text = target == LaunchTarget.Manual ? text.ManualNow : text.Holding;
+        Hint.Text = target switch
+        {
+            LaunchTarget.Manual => text.ManualHint,
+            LaunchTarget.Steam => text.SteamHint,
+            _ => text.HeldHint
+        };
         Stop.Content = text.Release;
         Files.Text = $"{result.FileCount} {text.Files.ToLowerInvariant()}  ·  {MainWindow.FormatSize(result.BytesRead)}";
         Bar.IsIndeterminate = false;

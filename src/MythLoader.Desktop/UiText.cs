@@ -42,8 +42,21 @@ internal sealed record UiText(bool Spanish)
     public string Saved => Pick("Saved profiles", "Perfiles guardados");
     public string Name => Pick("Profile name", "Nombre del perfil");
     public string Hold => Pick("Keep files open", "Mantener archivos abiertos");
+    public string Platform => Pick("Launch method", "Método de inicio");
+    public string ManualSeconds => Pick("seconds  ·  1 to 180", "segundos  ·  1 a 180");
+    public string ManualHold => Pick("Manual mode needs 1–180 seconds.", "El modo manual requiere de 1 a 180 segundos.");
+    public string ManualStart => Pick("Preload & wait", "Precargar y esperar");
+    public string ManualReady => Pick("Manual mode. Start Retold yourself when the countdown begins.",
+        "Modo manual. Abre Retold cuando empiece la cuenta regresiva.");
+    public string ManualRead => Pick("Wait for the countdown before opening Retold.", "Espera la cuenta regresiva antes de abrir Retold.");
+    public string ManualNow => Pick("Start Retold now", "Abre Retold ahora");
+    public string ManualHint => Pick("Open the game yourself. Leave this window open while Retold starts.",
+        "Inicia el juego por tu cuenta. Deja esta ventana abierta mientras carga Retold.");
+    public string ManualDone => Pick("Manual preload finished. Files released.", "Precarga manual finalizada. Archivos liberados.");
+    public string SteamHint => Pick("Launch requested through Steam. Check Steam for prompts while the files stay open.",
+        "Inicio solicitado a Steam. Comprueba si Steam necesita tu atención mientras los archivos siguen abiertos.");
     public string Seconds => Pick("seconds  ·  0 to 180", "segundos  ·  0 a 180");
-    public string Hint => Pick("Your selection only controls preloading. Retold still loads all enabled mods.", "La selección solo controla la precarga. Retold conserva todos los mods habilitados.");
+    public string Hint => Pick("Only mods with model manifests appear. Selection controls preloading only.", "Solo se muestran mods con manifiestos de modelos. La selección solo afecta la precarga.");
     public string Cancel => Pick("Cancel", "Cancelar");
     public string Test => Pick("Test preload", "Probar precarga");
     public string TestHint => Pick("Read the selected files and release them without starting Retold.", "Lee la selección y libera los archivos sin iniciar Retold.");
@@ -69,7 +82,14 @@ internal sealed record UiText(bool Spanish)
     public string Inactive => Pick("Inactive", "Inactivo");
     public string Unknown => Pick("Unverified", "Sin verificar");
     public string Subscribed => Pick("Subscription", "Suscripción");
-    public string Missing => Pick("Saved folder missing.", "Falta la carpeta guardada.");
+    public string MissingMods(int count, bool canSave) =>
+        Pick($"Missing mods or manifests ({count}). ", $"Mods o manifiestos ausentes ({count}). ") +
+        (canSave ? Pick("Restore them and refresh, or save the new selection.",
+            "Restáuralos y actualiza o guarda la nueva selección.")
+            : Pick("Restore them and refresh.", "Restáuralos y actualiza."));
+    public string ConfirmRemoval(string[] missing) =>
+        Pick("Remove these missing entries from the saved profile?", "¿Quitar estas entradas ausentes del perfil guardado?") +
+        "\n\n" + string.Join("\n", missing);
     public string Language => Pick("Language", "Idioma");
     public string Reading => Pick("Preloading files", "Precargando archivos");
     public string Requesting => Pick("Requesting launch", "Solicitando inicio");
@@ -99,8 +119,8 @@ internal sealed record UiText(bool Spanish)
     public string Tested(int count, string size) => Pick($"Test complete. Read and released {count} files ({size}).",
         $"Prueba completada. Se leyeron y liberaron {count} archivos ({size}).");
     public string SavedProfile(string name) => Pick($"Saved profile “{name}”.", $"Perfil «{name}» guardado.");
-    public string StartLink(string name) => Pick($"Start Retold with the {name} preload profile",
-        $"Iniciar Retold con el perfil de precarga {name}");
+    public string StartLink(string name) => Pick($"Run the {name} preload profile",
+        $"Ejecutar el perfil de precarga {name}");
     public string FileProgress(int done, int count) => Pick($"{done} of {count} files", $"{done} de {count} archivos");
     public string Countdown(int seconds) => Pick($"{seconds} s remaining", $"Quedan {seconds} s");
 
@@ -116,8 +136,10 @@ internal sealed record UiText(bool Spanish)
         TimeoutException => Pick("Timed out. Check whether Retold opened before trying again.",
             "Se agotó el tiempo. Comprueba si Retold se abrió antes de reintentar."),
         UnauthorizedAccessException => Access,
+        _ when ex.Message.StartsWith("Steam activation failed", StringComparison.Ordinal) =>
+            Pick("Open Steam and check your Retold installation or choose Manual.", "Abre Steam y comprueba la instalación de Retold o elige Manual."),
         _ when ex.Message.StartsWith("Xbox PC activation failed", StringComparison.Ordinal) =>
-            Pick("Check your Xbox sign-in and Retold installation.", "Comprueba tu sesión de Xbox y la instalación de Retold."),
+            Pick("Check Xbox sign-in and installation, or switch to Steam or Manual.", "Comprueba la sesión e instalación de Xbox o elige Steam o Manual."),
         _ when ex.Message.StartsWith("Conflicting path ", StringComparison.Ordinal) =>
             Pick("Selected mods share an asset path. Check the details.", "Hay mods con la misma ruta de recursos. Revisa los detalles."),
         InvalidDataException => InvalidSelection,

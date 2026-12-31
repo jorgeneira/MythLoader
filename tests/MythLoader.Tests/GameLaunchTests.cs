@@ -195,7 +195,7 @@ public sealed class GameLaunchTests : IDisposable
         public bool IsRunning => Running;
         public Func<CancellationToken, Task> Request { get; set; } = _ => Task.CompletedTask;
 
-        public Task LaunchAsync(CancellationToken token)
+        public Task LaunchAsync(string target, CancellationToken token)
         {
             Calls++;
             return Request(token);

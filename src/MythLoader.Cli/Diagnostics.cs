@@ -9,6 +9,8 @@ internal static class Diagnostics
         TextWriter output, CancellationToken token, string? log = null, TimeSpan? timeout = null)
     {
         var profile = store.Load(id);
+        if (profile.Target == LaunchTarget.Manual)
+            throw new InvalidDataException("Diagnostics require an Xbox PC or Steam profile. Use launch-profile for Manual.");
         var root = store.GetLocation(id);
         var checksums = profile.Mods.Select(mod => InstalledMod.Inspect(root, mod, token).InstallCrc).ToArray();
         log ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Games",
@@ -17,7 +19,7 @@ internal static class Diagnostics
         var started = DateTimeOffset.Now;
         var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
         var limit = timeout ?? TimeSpan.FromMinutes(2);
-        var result = await new GameLaunch(launcher).RunAsync(root, profile.Mods, mode, profile.HoldSeconds, token: token);
+        var result = await new GameLaunch(launcher, profile.Target).RunAsync(root, profile.Mods, mode, profile.HoldSeconds, token: token);
         StartupEvidence evidence;
         while (true)
         {
@@ -35,6 +37,7 @@ internal static class Diagnostics
             evidence = evidence with { Outcome = "inconclusive" };
         output.WriteLine(JsonSerializer.Serialize(new
         {
+            profile.Target,
             Mode = mode.ToString().ToLowerInvariant(),
             Started = started,
             UptimeSeconds = (long)uptime.TotalSeconds,
